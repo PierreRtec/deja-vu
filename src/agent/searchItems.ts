@@ -1,0 +1,42 @@
+// Brique de recherche pure (sans LLM) : full-text fr_unaccent + ranking.
+// Isolée volontairement : réutilisée telle quelle par l'agent ET par le
+// script d'éval recall@k (phase 4), testable seule.
+import type { NeonQueryFunction } from '@neondatabase/serverless';
+
+export interface SearchHit {
+  url: string;
+  type: 'reel' | 'post';
+  title: string | null;
+  caption: string | null;
+  watchedAt: string | null;
+  seenCount: number;
+  rank: number;
+}
+
+/**
+ * Cherche les items dont le titre/légende matchent `terms`.
+ * `terms` suit la syntaxe websearch : espaces = ET, "a or b" = OU,
+ * guillemets = phrase, "-mot" = exclusion. Normalisé par fr_unaccent
+ * (accents retirés, racinisation française) des deux côtés.
+ */
+export async function searchItems(
+  sql: NeonQueryFunction<false, false>,
+  terms: string,
+  limit = 8,
+): Promise<SearchHit[]> {
+  const rows = await sql.query(
+    `SELECT url,
+            type,
+            title,
+            caption,
+            to_char(watched_at, 'YYYY-MM-DD') AS "watchedAt",
+            seen_count                        AS "seenCount",
+            ts_rank(search_vector, q)         AS rank
+       FROM items, websearch_to_tsquery('fr_unaccent', $1) q
+      WHERE search_vector @@ q
+      ORDER BY rank DESC, last_seen DESC NULLS LAST
+      LIMIT $2`,
+    [terms, limit],
+  );
+  return rows as SearchHit[];
+}
