@@ -1,0 +1,12 @@
+node_modules/
+.env
+.env.*
+*.zip
+/data/
+/exports/
+instagram-*/
+**/videos_watched.json
+**/posts_viewed.json
+.vercel/
+.next/
+*.log
