@@ -8,6 +8,7 @@
     "test:parse": "tsx scripts/testParse.ts"
   },
   "dependencies": {
+    "@neondatabase/serverless": "^1.2.2",
     "fflate": "^0.8.3"
   },
   "devDependencies": {
