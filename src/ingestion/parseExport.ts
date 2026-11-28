@@ -20,10 +20,24 @@ interface RawEntry {
   label_values?: unknown;
 }
 
-const SOURCES: { suffix: string; type: ItemType }[] = [
-  { suffix: 'ads_information/ads_and_topics/videos_watched.json', type: 'reel' },
-  { suffix: 'ads_information/ads_and_topics/posts_viewed.json', type: 'post' },
+const SOURCES: { base: string; type: ItemType }[] = [
+  { base: 'videos_watched', type: 'reel' },
+  { base: 'posts_viewed', type: 'post' },
 ];
+
+/**
+ * Vrai si le fichier est l'une des sources. On matche sur le BASENAME, avec un
+ * éventuel suffixe `(n)`, pour couvrir à la fois l'export imbriqué
+ * (`ads_information/ads_and_topics/videos_watched.json`), le dépôt Drive à plat
+ * (`videos_watched.json`) et les copies fusionnées (`videos_watched(1).json`).
+ */
+function matchSource(name: string): ItemType | null {
+  const basename = name.split('/').pop() ?? name;
+  for (const { base, type } of SOURCES) {
+    if (new RegExp(`^${base}(\\(\\d+\\))?\\.json$`).test(basename)) return type;
+  }
+  return null;
+}
 
 /** Instagram exporte parfois l'UTF-8 lu comme du latin-1 (mojibake). On le répare si nécessaire. */
 function fixMojibake(s: string): string {
@@ -67,14 +81,16 @@ export function parseExport(zipPath: string): Item[] {
 
 export function parseExportWithStats(zipPath: string): { items: Item[]; rawCount: number } {
   const files = unzipSync(new Uint8Array(readFileSync(zipPath)), {
-    filter: (f) => SOURCES.some((s) => f.name.endsWith(s.suffix)),
+    filter: (f) => matchSource(f.name) !== null,
   });
   const items: Item[] = [];
   let rawCount = 0;
-  for (const { suffix, type } of SOURCES) {
-    const name = Object.keys(files).find((n) => n.endsWith(suffix));
-    if (!name) continue;
-    const parsed: unknown = JSON.parse(strFromU8(files[name]!));
+  // On parcourt TOUS les fichiers correspondants (y compris les variantes (1),
+  // (2)...), pas seulement le premier : chaque fenêtre d'export s'ajoute.
+  for (const [name, bytes] of Object.entries(files)) {
+    const type = matchSource(name);
+    if (!type) continue;
+    const parsed: unknown = JSON.parse(strFromU8(bytes));
     if (!Array.isArray(parsed)) continue;
     for (const raw of parsed as RawEntry[]) {
       rawCount++;
