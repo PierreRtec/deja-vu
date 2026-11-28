@@ -1,4 +1,4 @@
-import type { Item } from './parseExport.js';
+import type { Item } from './parseExport';
 
 export interface DedupedItem extends Item {
   firstSeen: Date;

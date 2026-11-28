@@ -1,6 +1,7 @@
 node_modules/
 .env
 .env.*
+!.env.local.example
 *.zip
 /data/
 /exports/
@@ -10,3 +11,5 @@ instagram-*/
 .vercel/
 .next/
 *.log
+
+*.tsbuildinfo

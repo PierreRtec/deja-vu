@@ -6,7 +6,7 @@ import { generateText, tool, isStepCount } from 'ai';
 import { anthropic } from '@ai-sdk/anthropic';
 import { z } from 'zod';
 import { neon } from '@neondatabase/serverless';
-import { searchItems } from './searchItems.js';
+import { searchItems } from './searchItems';
 
 // Modèles du bench (spec §9) : Sonnet 5.5 d'abord, Haiku 5.5 en comparaison.
 export const MODELS = {

@@ -1,8 +1,8 @@
 // Deux retrievers pour le harness recall@k.
 import type { NeonQueryFunction } from '@neondatabase/serverless';
-import type { Retriever } from './recall.js';
-import { searchItems } from '../agent/searchItems.js';
-import { askDejaVu, MODELS } from '../agent/dejaVu.js';
+import type { Retriever } from './recall';
+import { searchItems } from '../agent/searchItems';
+import { askDejaVu, MODELS } from '../agent/dejaVu';
 
 /** Normalise une URL Instagram pour la comparaison (slash final ignoré). */
 export const normalizeUrl = (u: string): string => u.replace(/\/+$/, '');
