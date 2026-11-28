@@ -30,3 +30,15 @@ CREATE TABLE IF NOT EXISTS items (
 );
 
 CREATE INDEX IF NOT EXISTS items_search_vector_idx ON items USING GIN (search_vector);
+
+-- Cas d'éval recall@k (spec §9). target_url référence items(url) : on ne peut
+-- enregistrer un cas que si la cible est réellement captée (intégrité du KPI).
+-- found_rank : position 1-indexée de la cible au dernier run, NULL si non trouvée.
+CREATE TABLE IF NOT EXISTS eval_cases (
+  id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id    text NOT NULL,
+  query_text text NOT NULL,
+  target_url text NOT NULL REFERENCES items(url) ON DELETE CASCADE,
+  created_at timestamptz NOT NULL DEFAULT now(),
+  found_rank int
+);
