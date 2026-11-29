@@ -30,6 +30,15 @@ export async function POST(req: Request) {
     });
   } catch (e) {
     console.error('askDejaVu a échoué', e);
-    return Response.json({ error: 'La recherche a échoué. Réessaie dans un instant.' }, { status: 500 });
+    // Détail temporaire (assaini : aucune URL ni clé) pour diagnostiquer en prod.
+    const raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+    const detail = raw
+      .replace(/postgres(ql)?:\/\/[^\s"']+/gi, '[db-url]')
+      .replace(/sk-ant[^\s"']+/gi, '[key]')
+      .slice(0, 300);
+    return Response.json(
+      { error: 'La recherche a échoué. Réessaie dans un instant.', detail },
+      { status: 500 },
+    );
   }
 }
