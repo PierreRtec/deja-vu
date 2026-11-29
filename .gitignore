@@ -13,3 +13,5 @@ instagram-*/
 *.log
 
 *.tsbuildinfo
+
+.vercel
