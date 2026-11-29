@@ -7,10 +7,11 @@ const BATCH_SIZE = 100;
 
 // seen_count = GREATEST : monotone, donc rejouer le même export ne gonfle pas le compteur.
 // search_vector (colonne générée) n'est jamais touchée.
+// Chaque item appartient à un utilisateur : PK (user_id, url).
 const UPSERT = `
-INSERT INTO items (url, type, watched_at, title, caption, first_seen, last_seen, seen_count)
-SELECT * FROM unnest($1::text[], $2::text[], $3::timestamptz[], $4::text[], $5::text[], $6::timestamptz[], $7::timestamptz[], $8::int[])
-ON CONFLICT (url) DO UPDATE SET
+INSERT INTO items (user_id, url, type, watched_at, title, caption, first_seen, last_seen, seen_count)
+SELECT $9::int, * FROM unnest($1::text[], $2::text[], $3::timestamptz[], $4::text[], $5::text[], $6::timestamptz[], $7::timestamptz[], $8::int[])
+ON CONFLICT (user_id, url) DO UPDATE SET
   type = EXCLUDED.type,
   watched_at = EXCLUDED.watched_at,
   title = COALESCE(EXCLUDED.title, items.title),
@@ -22,7 +23,11 @@ ON CONFLICT (url) DO UPDATE SET
 export type Sql = NeonQueryFunction<false, false>;
 
 /** Upsert idempotent par lots, partagé par loadZips (CLI) et ingestFromDrive (cron). */
-export async function upsertItems(sql: Sql, items: DedupedItem[]): Promise<number> {
+export async function upsertItems(
+  sql: Sql,
+  userId: number,
+  items: DedupedItem[],
+): Promise<number> {
   for (let i = 0; i < items.length; i += BATCH_SIZE) {
     const b = items.slice(i, i + BATCH_SIZE);
     await sql.query(UPSERT, [
@@ -34,23 +39,33 @@ export async function upsertItems(sql: Sql, items: DedupedItem[]): Promise<numbe
       b.map((x) => x.firstSeen.toISOString()),
       b.map((x) => x.lastSeen.toISOString()),
       b.map((x) => x.seenCount),
+      userId,
     ]);
   }
   return items.length;
 }
 
-export async function loadZips(zipPaths: string[], databaseUrl: string): Promise<number> {
+export async function loadZips(
+  zipPaths: string[],
+  databaseUrl: string,
+  userId: number,
+): Promise<number> {
   const sql = neon(databaseUrl);
   const items = dedupeByUrl(zipPaths.flatMap((p) => parseExport(p)));
-  return upsertItems(sql, items);
+  return upsertItems(sql, userId, items);
 }
 
 if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
-  const zips = process.argv.slice(2);
-  if (!zips.length || !process.env.DATABASE_URL) {
-    console.error('usage: node --env-file=.env.local --import tsx src/ingestion/load.ts <zip...>');
+  const args = process.argv.slice(2);
+  const u = args.indexOf('--user');
+  const userId = u !== -1 ? Number(args[u + 1]) : NaN;
+  if (u !== -1) args.splice(u, 2);
+  if (!args.length || !Number.isInteger(userId) || !process.env.DATABASE_URL) {
+    console.error(
+      'usage: node --env-file=.env.local --import tsx src/ingestion/load.ts --user <users.id> <zip...>',
+    );
     process.exit(1);
   }
-  const n = await loadZips(zips, process.env.DATABASE_URL);
+  const n = await loadZips(args, process.env.DATABASE_URL, userId);
   console.log(`upserted ${n} deduped items`);
 }

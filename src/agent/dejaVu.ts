@@ -46,6 +46,8 @@ Réponse (en français, concise) :
 
 export async function askDejaVu(opts: {
   query: string;
+  /** users.id : la recherche ne porte que sur l'historique de cet utilisateur. */
+  userId: number;
   model?: string;
   databaseUrl?: string;
 }): Promise<AskResult> {
@@ -73,7 +75,7 @@ export async function askDejaVu(opts: {
           limit: z.number().int().min(1).max(20).optional(),
         }),
         execute: async ({ terms, limit }) => {
-          const hits = await searchItems(sql, terms, limit ?? 8);
+          const hits = await searchItems(sql, opts.userId, terms, limit ?? 8);
           searchCalls.push({ terms, hits: hits.length });
           // On tronque la légende pour maîtriser les tokens renvoyés au modèle.
           return hits.map((h) => ({

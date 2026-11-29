@@ -30,5 +30,20 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
         },
       }),
     ],
+    callbacks: {
+      // Stratégie base de données : l'id n'est pas dans la session par défaut.
+      // On l'y met pour scoper chaque recherche à l'historique de son propriétaire.
+      session({ session, user }) {
+        session.user.id = user.id;
+        return session;
+      },
+    },
   };
 });
+
+/** users.id de la session courante, ou null si non connecté. */
+export async function currentUserId(): Promise<number | null> {
+  const session = await auth();
+  const id = Number(session?.user?.id);
+  return Number.isInteger(id) && id > 0 ? id : null;
+}

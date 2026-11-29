@@ -1,5 +1,8 @@
 import { auth, signIn } from '../auth';
+import { countItems } from '../src/agent/countItems';
+import { Onboarding } from './components/Onboarding';
 import { Search } from './components/Search';
+import { SyncButton } from './components/SyncButton';
 
 function BrandMark() {
   return (
@@ -13,7 +16,10 @@ function BrandMark() {
 
 export default async function Home() {
   const session = await auth();
-  const signedIn = Boolean(session?.user);
+  const userId = Number(session?.user?.id);
+  const signedIn = Number.isInteger(userId) && userId > 0;
+  // 0 item capté = nouvel utilisateur : on l'aide à brancher son export.
+  const itemCount = signedIn ? await countItems(userId) : 0;
 
   return (
     <main className="shell">
@@ -22,13 +28,20 @@ export default async function Home() {
         <h1>Déjà Vu</h1>
       </div>
 
-      {signedIn ? (
+      {signedIn && itemCount === 0 ? (
+        <Onboarding email={session?.user?.email ?? null} />
+      ) : signedIn ? (
         <>
           <p className="tagline">
             Décris une vidéo ou un post Instagram que tu as déjà vu. L&apos;agent le retrouve dans ton
             historique, sans que tu re-scrolles.
           </p>
           <Search />
+          <footer className="foot">
+            <span className="tabular">{itemCount.toLocaleString('fr-FR')}</span> contenus dans ta
+            mémoire
+            <SyncButton variant="quiet" />
+          </footer>
         </>
       ) : (
         <>

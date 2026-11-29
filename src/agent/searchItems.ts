@@ -21,9 +21,11 @@ export interface SearchHit {
  */
 export async function searchItems(
   sql: NeonQueryFunction<false, false>,
+  userId: number,
   terms: string,
   limit = 8,
 ): Promise<SearchHit[]> {
+  // user_id en premier filtre : un utilisateur ne voit jamais l'historique d'un autre.
   const rows = await sql.query(
     `SELECT url,
             type,
@@ -33,10 +35,10 @@ export async function searchItems(
             seen_count                        AS "seenCount",
             ts_rank(search_vector, q)         AS rank
        FROM items, websearch_to_tsquery('fr_unaccent', $1) q
-      WHERE search_vector @@ q
+      WHERE user_id = $3 AND search_vector @@ q
       ORDER BY rank DESC, last_seen DESC NULLS LAST
       LIMIT $2`,
-    [terms, limit],
+    [terms, limit, userId],
   );
   return rows as SearchHit[];
 }

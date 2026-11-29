@@ -307,8 +307,8 @@ button,
   padding: 0.9rem 1rem;
   color: var(--danger);
   background: var(--surface);
-  border: 1px solid var(--border);
-  border-left: 1px solid var(--danger);
+  background: color-mix(in srgb, var(--danger) 8%, var(--surface));
+  border: 1px solid color-mix(in srgb, var(--danger) 35%, transparent);
   border-radius: var(--radius-sm);
   font-size: 0.9375rem;
 }
@@ -369,6 +369,226 @@ button,
   font-size: 0.8125rem;
 }
 
+/* --- Onboarding (nouvel utilisateur, 0 item) --- */
+.onboarding {
+  margin-top: 1.75rem;
+  animation: reveal 520ms var(--ease-out) both;
+}
+.onboarding h2 {
+  margin: 0;
+  font-size: 1.375rem;
+  font-weight: 600;
+  letter-spacing: -0.025em;
+  text-wrap: balance;
+}
+.onb-lead {
+  margin: 0.6rem 0 1.4rem;
+  color: var(--text-2);
+  max-width: 52ch;
+}
+.onb-cta {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.5rem;
+  padding: 0.8rem 1.15rem;
+  color: #fff;
+  background: var(--accent);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+  text-decoration: none;
+  transition: background 120ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.onb-cta svg {
+  width: 17px;
+  height: 17px;
+}
+.onb-cta:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .onb-cta:hover {
+    background: var(--accent-hi);
+  }
+}
+
+.steps {
+  list-style: none;
+  margin: 2.1rem 0 0;
+  padding: 0;
+  display: grid;
+  gap: 1.6rem;
+}
+.step {
+  display: grid;
+  grid-template-columns: 2rem minmax(0, 1fr);
+  gap: 0.9rem;
+}
+.step-num {
+  width: 2rem;
+  height: 2rem;
+  display: grid;
+  place-items: center;
+  color: var(--accent);
+  background: var(--accent-weak);
+  border-radius: 999px;
+  font-size: 0.9375rem;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+.step-main {
+  min-width: 0;
+  padding-top: 0.2rem;
+}
+.step h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+  letter-spacing: -0.015em;
+}
+.step-body {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  line-height: 1.55;
+}
+.step-body b {
+  color: var(--text);
+  font-weight: 500;
+}
+.step-body .email {
+  overflow-wrap: anywhere;
+}
+.settings {
+  list-style: none;
+  margin: 0.2rem 0 0;
+  padding: 0;
+  border: 1px solid var(--border);
+  border-radius: var(--radius-sm);
+  background: var(--surface);
+}
+.settings li {
+  display: flex;
+  justify-content: space-between;
+  gap: 1rem;
+  padding: 0.6rem 0.85rem;
+}
+.settings li + li {
+  border-top: 1px solid var(--border);
+}
+.settings span {
+  color: var(--text-2);
+}
+.capture {
+  margin: 0.85rem 0 0;
+  max-width: 340px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  overflow: hidden;
+  background: var(--surface);
+  box-shadow: var(--shadow);
+}
+.capture img {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.onb-wait {
+  margin-top: 2.4rem;
+  padding-top: 1.5rem;
+  border-top: 1px solid var(--border);
+}
+.onb-wait h3 {
+  margin: 0 0 0.35rem;
+  font-size: 1.0625rem;
+  font-weight: 600;
+}
+.onb-wait p {
+  margin: 0 0 1rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  max-width: 52ch;
+}
+
+/* --- Synchronisation à la demande --- */
+.sync-btn,
+.sync-quiet {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.55rem;
+  cursor: pointer;
+  font-size: 0.9375rem;
+  transition: border-color 120ms var(--ease-out), background 120ms var(--ease-out),
+    color 120ms var(--ease-out), transform 120ms var(--ease-out);
+}
+.sync-btn {
+  padding: 0.75rem 1.1rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-weight: 500;
+}
+.sync-quiet {
+  padding: 0.35rem 0;
+  color: var(--text-2);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  text-decoration-color: var(--border-strong);
+  text-underline-offset: 3px;
+}
+.sync-btn:active,
+.sync-quiet:active {
+  transform: scale(0.98);
+}
+.sync-btn:disabled,
+.sync-quiet:disabled {
+  cursor: progress;
+  opacity: 0.75;
+}
+@media (hover: hover) and (pointer: fine) {
+  .sync-btn:hover:not(:disabled) {
+    border-color: var(--accent);
+    background: var(--bg-elev);
+  }
+  .sync-quiet:hover:not(:disabled) {
+    color: var(--text);
+    text-decoration-color: var(--text-2);
+  }
+}
+.sync-msg {
+  margin: 0.7rem 0 0;
+  min-height: 1.4em;
+  color: var(--text-2);
+  font-size: 0.875rem;
+  max-width: 52ch;
+}
+.sync-msg:empty {
+  min-height: 0;
+  margin: 0;
+}
+.sync-err {
+  color: var(--danger);
+}
+
+.foot {
+  margin-top: 2.6rem;
+  padding-top: 1rem;
+  border-top: 1px solid var(--border);
+  color: var(--text-3);
+  font-size: 0.8125rem;
+}
+.foot .sync {
+  margin-top: 0.15rem;
+}
+.foot .sync-quiet {
+  font-size: 0.8125rem;
+}
+.tabular {
+  font-variant-numeric: tabular-nums;
+  color: var(--text-2);
+}
+
 @keyframes reveal {
   from {
     opacity: 0;
@@ -383,7 +603,8 @@ button,
 }
 
 @media (prefers-reduced-motion: reduce) {
-  .result {
+  .result,
+  .onboarding {
     animation: none;
   }
   .pulse {

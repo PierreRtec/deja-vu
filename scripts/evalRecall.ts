@@ -2,7 +2,7 @@
 //   node --env-file=.env.local --import tsx scripts/evalRecall.ts                 # baseline full-text
 //   node --env-file=.env.local --import tsx scripts/evalRecall.ts --agent         # agent (Sonnet)
 //   node --env-file=.env.local --import tsx scripts/evalRecall.ts --agent --model haiku
-//   ... --user pierre   (filtre)   ... --write   (persiste found_rank)
+//   --user <users.id> obligatoire   ... --write   (persiste found_rank)
 // N'affiche que des agrégats et des ids (jamais requêtes ni URL : données intimes).
 import { neon } from '@neondatabase/serverless';
 import { evalRecall, type EvalCase } from '../src/eval/recall.js';
@@ -16,17 +16,20 @@ const opt = (n: string) => {
 };
 const useAgent = argv.includes('--agent');
 const write = argv.includes('--write');
-const user = opt('--user');
+// Le recall se mesure par utilisateur : la recherche est scopée à son historique.
+const user = Number(opt('--user'));
+if (!Number.isInteger(user)) {
+  console.error('Usage : evalRecall.ts --user <users.id> [--agent] [--model haiku] [--write]');
+  process.exit(1);
+}
 const modelName = opt('--model') ?? 'sonnet';
 const model = (MODELS as Record<string, string>)[modelName] ?? modelName;
 
 const sql = neon(process.env.DATABASE_URL!);
-const rows = user
-  ? await sql.query(
-      'SELECT id, query_text, target_url FROM eval_cases WHERE user_id = $1 ORDER BY id',
-      [user],
-    )
-  : await sql.query('SELECT id, query_text, target_url FROM eval_cases ORDER BY id');
+const rows = await sql.query(
+  'SELECT id, query_text, target_url FROM eval_cases WHERE user_id = $1 ORDER BY id',
+  [user],
+);
 
 const cases: EvalCase[] = rows.map((r) => ({
   id: r.id as number,
@@ -40,7 +43,7 @@ if (cases.length === 0) {
 }
 
 const ks = [1, 3, 5, 10];
-const retriever = useAgent ? agentRetriever(model) : rawRetriever(sql);
+const retriever = useAgent ? agentRetriever(user, model) : rawRetriever(sql, user);
 const { results, reports } = await evalRecall(cases, retriever, ks);
 
 console.log(`retriever : ${useAgent ? `agent (${model})` : 'full-text nu (baseline)'}`);

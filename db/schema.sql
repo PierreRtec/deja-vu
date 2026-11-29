@@ -13,8 +13,11 @@ CREATE TEXT SEARCH CONFIGURATION fr_unaccent ( COPY = french );
 ALTER TEXT SEARCH CONFIGURATION fr_unaccent
   ALTER MAPPING FOR hword, hword_part, word WITH unaccent, french_stem;
 
+-- Un item appartient à un utilisateur (users.id) : le même reel vu par deux
+-- personnes donne deux lignes. Toute recherche filtre sur user_id.
 CREATE TABLE IF NOT EXISTS items (
-  url          text PRIMARY KEY,
+  user_id      integer NOT NULL,
+  url          text NOT NULL,
   type         text NOT NULL CHECK (type IN ('reel', 'post')),
   watched_at   timestamptz,
   title        text,
@@ -24,21 +27,25 @@ CREATE TABLE IF NOT EXISTS items (
   seen_count   int NOT NULL DEFAULT 1,
   search_vector tsvector GENERATED ALWAYS AS (
     to_tsvector('fr_unaccent', coalesce(title, '') || ' ' || coalesce(caption, ''))
-  ) STORED
+  ) STORED,
+  PRIMARY KEY (user_id, url)
 );
 
 CREATE INDEX IF NOT EXISTS items_search_vector_idx ON items USING GIN (search_vector);
 
--- Cas d'éval recall@k (spec §9). target_url référence items(url) : on ne peut
--- enregistrer un cas que si la cible est réellement captée (intégrité du KPI).
+-- Cas d'éval recall@k (spec §9). (user_id, target_url) référence items : on ne
+-- peut enregistrer un cas que si la cible est réellement captée POUR CET
+-- utilisateur (intégrité du KPI).
 -- found_rank : position 1-indexée de la cible au dernier run, NULL si non trouvée.
 CREATE TABLE IF NOT EXISTS eval_cases (
   id         bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
-  user_id    text NOT NULL,
+  user_id    integer NOT NULL,
   query_text text NOT NULL,
-  target_url text NOT NULL REFERENCES items(url) ON DELETE CASCADE,
+  target_url text NOT NULL,
   created_at timestamptz NOT NULL DEFAULT now(),
-  found_rank int
+  found_rank int,
+  CONSTRAINT eval_cases_target_fkey FOREIGN KEY (user_id, target_url)
+    REFERENCES items (user_id, url) ON DELETE CASCADE
 );
 
 -- Tables Auth.js (adapter @auth/neon-adapter). Schéma officiel de la doc Auth.js.

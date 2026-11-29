@@ -1,5 +1,5 @@
 import { askDejaVu } from '../../../src/agent/dejaVu';
-import { auth } from '../../../auth';
+import { currentUserId } from '../../../auth';
 
 // L'agent utilise Neon et Anthropic : runtime Node uniquement, pas d'edge.
 export const runtime = 'nodejs';
@@ -7,8 +7,8 @@ export const maxDuration = 60;
 
 export async function POST(req: Request) {
   // L'historique est privé : une session connectée est requise.
-  const session = await auth();
-  if (!session?.user) {
+  const userId = await currentUserId();
+  if (!userId) {
     return Response.json({ error: 'Connecte-toi pour chercher.' }, { status: 401 });
   }
 
@@ -26,7 +26,7 @@ export async function POST(req: Request) {
     return Response.json({ error: 'Le champ « query » est requis.' }, { status: 400 });
   }
   try {
-    const r = await askDejaVu({ query });
+    const r = await askDejaVu({ query, userId });
     return Response.json({
       answer: r.answer,
       model: r.model,

@@ -10,6 +10,7 @@ import { upsertItems } from './load';
 const RECENT_TRANSFERS = 3;
 
 interface GoogleAccountRow {
+  userId: number;
   providerAccountId: string;
   refresh_token: string | null;
   access_token: string | null;
@@ -34,6 +35,22 @@ export async function listOnboardedAccounts(databaseUrl: string): Promise<string
 }
 
 /**
+ * Ingestion à la demande pour l'utilisateur connecté (bouton « Vérifier mon
+ * Drive »). Résout son compte Google puis délègue à ingestFromDrive.
+ */
+export async function ingestForUser(databaseUrl: string, userId: number): Promise<IngestResult> {
+  const sql = neon(databaseUrl);
+  const rows = (await sql.query(
+    `SELECT "providerAccountId" FROM accounts
+     WHERE provider = 'google' AND "userId" = $1 AND refresh_token IS NOT NULL
+     ORDER BY id DESC LIMIT 1`,
+    [userId],
+  )) as { providerAccountId: string }[];
+  if (!rows[0]) throw new Error('aucun compte Google relié pour cet utilisateur');
+  return ingestFromDrive(databaseUrl, rows[0].providerAccountId);
+}
+
+/**
  * Ingère le dernier export Instagram du Drive d'un utilisateur.
  * Idempotent : rejouer sur le même export ne change pas les données.
  */
@@ -43,7 +60,7 @@ export async function ingestFromDrive(
 ): Promise<IngestResult> {
   const sql = neon(databaseUrl);
   const rows = (await sql.query(
-    `SELECT "providerAccountId", refresh_token, access_token, expires_at
+    `SELECT "userId", "providerAccountId", refresh_token, access_token, expires_at
      FROM accounts WHERE provider = 'google' AND "providerAccountId" = $1`,
     [providerAccountId],
   )) as GoogleAccountRow[];
@@ -78,6 +95,7 @@ export async function ingestFromDrive(
   for (const f of vids) items.push(...parseJsonEntries(await downloadText(accessToken, f.id), 'reel'));
   for (const f of posts) items.push(...parseJsonEntries(await downloadText(accessToken, f.id), 'post'));
 
-  const upserted = await upsertItems(sql, dedupeByUrl(items));
+  // Les items vont à l'utilisateur propriétaire du Drive, jamais à un autre.
+  const upserted = await upsertItems(sql, Number(acc.userId), dedupeByUrl(items));
   return { status: 'ok', parsed: items.length, upserted };
 }
