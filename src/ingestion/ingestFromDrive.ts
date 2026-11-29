@@ -1,11 +1,13 @@
-import { mkdtemp, writeFile, rm } from 'node:fs/promises';
-import { tmpdir } from 'node:os';
-import { join } from 'node:path';
 import { neon } from '@neondatabase/serverless';
-import { downloadFile, listRecentZips, refreshAccessToken } from '../drive/driveClient';
-import { parseExport } from './parseExport';
+import { downloadText, listFilesByName, refreshAccessToken } from '../drive/driveClient';
+import { parseJsonEntries, type Item } from './parseExport';
 import { dedupeByUrl } from './dedupe';
 import { upsertItems } from './load';
+
+// Nombre de transferts quotidiens récents à relire à chaque passe. Les
+// recouvrements entre fenêtres sont écrasés par le dédoublonnage URL ; relire
+// quelques jours protège d'un cron manqué (la rétention Instagram est de 6 j).
+const RECENT_TRANSFERS = 3;
 
 interface GoogleAccountRow {
   providerAccountId: string;
@@ -62,18 +64,20 @@ export async function ingestFromDrive(
     );
   }
 
-  const [latest] = await listRecentZips(accessToken);
-  if (!latest) return { status: 'no_file', parsed: 0, upserted: 0 };
-
-  const bytes = await downloadFile(accessToken, latest.id);
-  const dir = await mkdtemp(join(tmpdir(), 'dejavu-'));
-  try {
-    const tmpPath = join(dir, 'export.zip');
-    await writeFile(tmpPath, new Uint8Array(bytes));
-    const parsed = parseExport(tmpPath);
-    const upserted = await upsertItems(sql, dedupeByUrl(parsed));
-    return { status: 'ok', parsed: parsed.length, upserted };
-  } finally {
-    await rm(dir, { recursive: true, force: true });
+  // Meta dépose les JSON en clair dans des dossiers datés : on prend les
+  // derniers videos_watched.json et posts_viewed.json et on les parse en direct.
+  const [vids, posts] = await Promise.all([
+    listFilesByName(accessToken, 'videos_watched.json', RECENT_TRANSFERS),
+    listFilesByName(accessToken, 'posts_viewed.json', RECENT_TRANSFERS),
+  ]);
+  if (vids.length === 0 && posts.length === 0) {
+    return { status: 'no_file', parsed: 0, upserted: 0 };
   }
+
+  const items: Item[] = [];
+  for (const f of vids) items.push(...parseJsonEntries(await downloadText(accessToken, f.id), 'reel'));
+  for (const f of posts) items.push(...parseJsonEntries(await downloadText(accessToken, f.id), 'post'));
+
+  const upserted = await upsertItems(sql, dedupeByUrl(items));
+  return { status: 'ok', parsed: items.length, upserted };
 }

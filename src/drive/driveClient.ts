@@ -1,13 +1,10 @@
 // Client Google Drive minimal en REST (fetch), sans la dépendance googleapis.
 //
-// Hypothèses sur le dépôt Instagram :
-//  - Meta dépose l'export dans le Drive de l'utilisateur sous forme d'un fichier
-//    .zip dont le nom ressemble à "instagram-<compte>-<date>-<hash>.zip".
-//  - On cible donc le .zip le plus récemment modifié (modifiedTime desc). Si
-//    DRIVE_FOLDER_ID est défini, la recherche est limitée à ce dossier.
-//  - Le filtre se fait sur le nom (contient "instagram") ET sur le type zip ;
-//    on retombe sur "tout .zip récent" si rien ne correspond au nom, pour rester robuste.
-//  - Les exports en JSON bruts (non zippés) ne sont pas gérés ici : parseExport lit un zip.
+// Dépôt Instagram (observé sur un vrai Drive le 29/11) : Meta crée un DOSSIER
+// daté par transfert quotidien, "instagram-<compte>-<date>-<hash>", contenant
+// les JSON en clair sous "ads_information/ads_and_topics/" (videos_watched.json,
+// posts_viewed.json). Pas de .zip. On cible donc les JSON par nom, du plus
+// récent au plus ancien (un jeu par transfert).
 
 const TOKEN_URL = 'https://oauth2.googleapis.com/token';
 const FILES_URL = 'https://www.googleapis.com/drive/v3/files';
@@ -98,6 +95,35 @@ export async function listRecentZips(
   return named.length ? named : run([]);
 }
 
+/**
+ * Liste les fichiers portant exactement ce nom (ex. "videos_watched.json"),
+ * du plus récemment modifié au plus ancien. Chaque transfert quotidien dépose
+ * son propre exemplaire dans son dossier daté ; on en prend les derniers.
+ */
+export async function listFilesByName(
+  accessToken: string,
+  name: string,
+  limit = 3,
+): Promise<DriveFile[]> {
+  const folderId = process.env.DRIVE_FOLDER_ID;
+  const q = [`name = '${quote(name)}'`, 'trashed = false'];
+  if (folderId) q.push(`'${quote(folderId)}' in parents`);
+  const params = new URLSearchParams({
+    q: q.join(' and '),
+    orderBy: 'modifiedTime desc',
+    pageSize: String(limit),
+    fields: 'files(id,name,mimeType,modifiedTime,size)',
+    supportsAllDrives: 'true',
+    includeItemsFromAllDrives: 'true',
+  });
+  const res = await fetch(`${FILES_URL}?${params}`, {
+    headers: { Authorization: `Bearer ${accessToken}` },
+  });
+  if (!res.ok) throw new Error(`Drive files.list a répondu ${res.status}`);
+  const json = (await res.json()) as { files?: DriveFile[] };
+  return json.files ?? [];
+}
+
 /** Télécharge le contenu binaire d'un fichier (files.get?alt=media). */
 export async function downloadFile(accessToken: string, fileId: string): Promise<ArrayBuffer> {
   const params = new URLSearchParams({ alt: 'media', supportsAllDrives: 'true' });
@@ -106,4 +132,10 @@ export async function downloadFile(accessToken: string, fileId: string): Promise
   });
   if (!res.ok) throw new Error(`Drive files.get a répondu ${res.status}`);
   return res.arrayBuffer();
+}
+
+/** Télécharge le contenu texte (UTF-8) d'un fichier. */
+export async function downloadText(accessToken: string, fileId: string): Promise<string> {
+  const buf = await downloadFile(accessToken, fileId);
+  return new TextDecoder('utf-8').decode(new Uint8Array(buf));
 }

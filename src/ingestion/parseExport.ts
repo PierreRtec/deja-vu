@@ -79,6 +79,27 @@ export function parseExport(zipPath: string): Item[] {
   return parseExportWithStats(zipPath).items;
 }
 
+/**
+ * Parse le texte JSON d'un fichier d'export (videos_watched.json ou
+ * posts_viewed.json) déposé en clair, sans passer par un ZIP. Utilisé par
+ * l'ingestion Drive, où Meta dépose les JSON dans des dossiers datés.
+ */
+export function parseJsonEntries(jsonText: string, type: ItemType): Item[] {
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(jsonText);
+  } catch {
+    return [];
+  }
+  if (!Array.isArray(parsed)) return [];
+  const items: Item[] = [];
+  for (const raw of parsed as RawEntry[]) {
+    const item = mapEntry(raw ?? {}, type);
+    if (item) items.push(item);
+  }
+  return items;
+}
+
 export function parseExportWithStats(zipPath: string): { items: Item[]; rawCount: number } {
   const files = unzipSync(new Uint8Array(readFileSync(zipPath)), {
     filter: (f) => matchSource(f.name) !== null,
