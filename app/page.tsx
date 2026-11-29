@@ -1,161 +1,70 @@
-'use client';
+import { auth, signIn } from '../auth';
+import { Search } from './components/Search';
 
-import { useState, type FormEvent, type KeyboardEvent } from 'react';
-import { Answer } from './components/Answer';
+function BrandMark() {
+  return (
+    <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
+      <path d="M3.5 12a8.5 8.5 0 1 0 2.5-6.02" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" />
+      <path d="M5.5 2.5v3.5H9" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
+      <circle cx="12" cy="12" r="2.4" fill="currentColor" />
+    </svg>
+  );
+}
 
-type Result = {
-  answer: string;
-  model: string;
-  steps: number;
-  inputTokens: number;
-  outputTokens: number;
-  searchCalls: { terms: string; hits: number }[];
-  latencyMs: number;
-};
-
-const EXAMPLES = [
-  'la recette de pâtes avec le chef qui crie',
-  'exercice pour le dos sans matériel',
-  "l'astuce pour épargner automatiquement",
-];
-
-export default function Home() {
-  const [query, setQuery] = useState('');
-  const [loading, setLoading] = useState(false);
-  const [result, setResult] = useState<Result | null>(null);
-  const [error, setError] = useState<string | null>(null);
-
-  async function run(q: string) {
-    const text = q.trim();
-    if (!text || loading) return;
-    setLoading(true);
-    setError(null);
-    setResult(null);
-    const t0 = performance.now();
-    try {
-      const res = await fetch('/api/ask', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ query: text }),
-      });
-      const data = await res.json().catch(() => null);
-      if (!res.ok || !data) throw new Error(data?.error ?? 'Réponse inattendue du serveur.');
-      setResult({ ...data, latencyMs: Math.round(performance.now() - t0) });
-    } catch (err) {
-      setError(
-        err instanceof TypeError
-          ? 'Connexion impossible. Vérifie ton réseau et réessaie.'
-          : err instanceof Error
-            ? err.message
-            : 'Erreur inconnue.',
-      );
-    } finally {
-      setLoading(false);
-    }
-  }
-
-  function onSubmit(e: FormEvent) {
-    e.preventDefault();
-    void run(query);
-  }
-  function onKeyDown(e: KeyboardEvent<HTMLTextAreaElement>) {
-    if (e.key === 'Enter' && !e.shiftKey) {
-      e.preventDefault();
-      void run(query);
-    }
-  }
-  function pick(example: string) {
-    setQuery(example);
-    void run(example);
-  }
+export default async function Home() {
+  const session = await auth();
+  const signedIn = Boolean(session?.user);
 
   return (
     <main className="shell">
       <div className="brand">
-        <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-          <path
-            d="M3.5 12a8.5 8.5 0 1 0 2.5-6.02"
-            stroke="currentColor"
-            strokeWidth="1.75"
-            strokeLinecap="round"
-          />
-          <path d="M5.5 2.5v3.5H9" stroke="currentColor" strokeWidth="1.75" strokeLinecap="round" strokeLinejoin="round" />
-          <circle cx="12" cy="12" r="2.4" fill="currentColor" />
-        </svg>
+        <BrandMark />
         <h1>Déjà Vu</h1>
       </div>
-      <p className="tagline">
-        Décris une vidéo ou un post Instagram que tu as déjà vu. L&apos;agent le retrouve dans ton
-        historique, sans que tu re-scrolles.
-      </p>
 
-      <form className="search" onSubmit={onSubmit}>
-        <textarea
-          className="field"
-          value={query}
-          onChange={(e) => setQuery(e.target.value)}
-          onKeyDown={onKeyDown}
-          placeholder="Ex. : la vidéo sur les étirements du matin en 5 minutes…"
-          rows={2}
-          enterKeyHint="search"
-          aria-label="Décris la vidéo recherchée"
-        />
-        <button className="submit" type="submit" disabled={loading || !query.trim()} aria-label="Retrouver">
-          <svg viewBox="0 0 24 24" fill="none" aria-hidden="true">
-            <path d="M12 19V5" stroke="currentColor" strokeWidth="2" strokeLinecap="round" />
-            <path d="M6 11l6-6 6 6" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
-          </svg>
-        </button>
-      </form>
-
-      {!result && !loading && !error && (
+      {signedIn ? (
         <>
-          <div className="chips">
-            {EXAMPLES.map((ex) => (
-              <button key={ex} type="button" className="chip" onClick={() => pick(ex)}>
-                {ex}
-              </button>
-            ))}
-          </div>
-          <p className="hint">
-            Déjà Vu capte ce que tu regardes à partir de maintenant. Plus tu l&apos;utilises, plus ta
-            mémoire s&apos;étoffe.
+          <p className="tagline">
+            Décris une vidéo ou un post Instagram que tu as déjà vu. L&apos;agent le retrouve dans ton
+            historique, sans que tu re-scrolles.
+          </p>
+          <Search />
+        </>
+      ) : (
+        <>
+          <p className="tagline">
+            Ta mémoire cherchable de ce que tu as vu sur Instagram. Ton historique reste privé :
+            connecte-toi pour y accéder.
+          </p>
+          <form
+            action={async () => {
+              'use server';
+              await signIn('google', { redirectTo: '/' });
+            }}
+          >
+            <button className="connect" type="submit">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path
+                  fill="#4285F4"
+                  d="M23.5 12.3c0-.8-.1-1.6-.2-2.3H12v4.5h6.5a5.6 5.6 0 0 1-2.4 3.6v3h3.9c2.3-2.1 3.5-5.2 3.5-8.8z"
+                />
+                <path
+                  fill="#34A853"
+                  d="M12 24c3.2 0 6-1.1 8-3l-3.9-3c-1 .7-2.4 1.2-4.1 1.2-3.1 0-5.8-2.1-6.8-5H1.2v3.1A12 12 0 0 0 12 24z"
+                />
+                <path fill="#FBBC05" d="M5.2 14.3a7.2 7.2 0 0 1 0-4.6V6.6H1.2a12 12 0 0 0 0 10.8l4-3.1z" />
+                <path
+                  fill="#EA4335"
+                  d="M12 4.8c1.8 0 3.3.6 4.6 1.8l3.4-3.4A12 12 0 0 0 12 0 12 12 0 0 0 1.2 6.6l4 3.1C6.2 6.9 8.9 4.8 12 4.8z"
+                />
+              </svg>
+              Connecter mon compte Google
+            </button>
+          </form>
+          <p className="gate-note">
+            Lecture seule de l&apos;export Instagram déposé sur ton Drive. Rien n&apos;est partagé.
           </p>
         </>
-      )}
-
-      {loading && (
-        <p className="status" role="status">
-          <span className="pulse" aria-hidden="true" />
-          L&apos;agent fouille ton historique…
-        </p>
-      )}
-
-      {error && (
-        <p className="error" role="alert">
-          {error}
-        </p>
-      )}
-
-      {result && (
-        <section className="result">
-          <Answer text={result.answer} />
-          <details className="trace">
-            <summary>Détails de la recherche</summary>
-            <dl>
-              <dt>Modèle</dt>
-              <dd>{result.model}</dd>
-              <dt>Étapes</dt>
-              <dd>{result.steps}</dd>
-              <dt>Tokens</dt>
-              <dd>
-                {result.inputTokens} / {result.outputTokens}
-              </dd>
-              <dt>Latence</dt>
-              <dd>{(result.latencyMs / 1000).toFixed(1)} s</dd>
-            </dl>
-          </details>
-        </section>
       )}
     </main>
   );

@@ -1,10 +1,17 @@
 import { askDejaVu } from '../../../src/agent/dejaVu';
+import { auth } from '../../../auth';
 
 // L'agent utilise Neon et Anthropic : runtime Node uniquement, pas d'edge.
 export const runtime = 'nodejs';
 export const maxDuration = 60;
 
 export async function POST(req: Request) {
+  // L'historique est privé : une session connectée est requise.
+  const session = await auth();
+  if (!session?.user) {
+    return Response.json({ error: 'Connecte-toi pour chercher.' }, { status: 401 });
+  }
+
   let body: unknown;
   try {
     body = await req.json();

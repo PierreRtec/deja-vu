@@ -205,6 +205,42 @@ button,
   }
 }
 
+/* --- Connexion (gate) --- */
+.connect {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.65rem;
+  padding: 0.85rem 1.25rem;
+  color: var(--text);
+  background: var(--surface);
+  border: 1px solid var(--border-strong);
+  border-radius: var(--radius-sm);
+  font-size: 1rem;
+  font-weight: 500;
+  cursor: pointer;
+  transition: border-color 120ms var(--ease-out), background 120ms var(--ease-out),
+    transform 120ms var(--ease-out);
+}
+.connect svg {
+  width: 20px;
+  height: 20px;
+}
+.connect:active {
+  transform: scale(0.98);
+}
+@media (hover: hover) and (pointer: fine) {
+  .connect:hover {
+    border-color: var(--accent);
+    background: var(--bg-elev);
+  }
+}
+.gate-note {
+  margin-top: 1rem;
+  color: var(--text-3);
+  font-size: 0.875rem;
+  max-width: 40ch;
+}
+
 /* --- Suggestions (empty state) --- */
 .chips {
   margin-top: 1rem;
