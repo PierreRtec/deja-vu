@@ -1,21 +1,32 @@
 import { Fragment } from 'react';
 
-const URL_RE = /(https?:\/\/(?:www\.)?instagram\.com\/[^\s)<>\]]+)/g;
+// Les URL Instagram renvoyées par l'agent deviennent des liens cliquables ;
+// le reste est rendu tel quel (les sauts de ligne sont préservés par le CSS
+// `white-space: pre-wrap` de .answer).
+const URL_RE = /https?:\/\/(?:www\.)?instagram\.com\/(?:reel|p)\/[A-Za-z0-9_-]+\/?/g;
 
-/** Rend le texte en conservant les sauts de ligne, URL Instagram cliquables. */
 export function Answer({ text }: { text: string }) {
-  const parts = text.split(URL_RE);
+  const nodes: React.ReactNode[] = [];
+  let last = 0;
+  let m: RegExpExecArray | null;
+  URL_RE.lastIndex = 0;
+  while ((m = URL_RE.exec(text)) !== null) {
+    if (m.index > last) nodes.push(text.slice(last, m.index));
+    const url = m[0].replace(/[.,;)]+$/, ''); // pas de ponctuation finale dans le lien
+    nodes.push(
+      <a key={m.index} href={url} target="_blank" rel="noopener noreferrer">
+        {url}
+      </a>,
+    );
+    last = m.index + url.length;
+  }
+  if (last < text.length) nodes.push(text.slice(last));
+
   return (
     <div className="answer">
-      {parts.map((p, i) =>
-        i % 2 === 1 ? (
-          <a key={i} href={p.replace(/[.,;:!?]+$/, '')} target="_blank" rel="noopener noreferrer">
-            {p}
-          </a>
-        ) : (
-          <Fragment key={i}>{p}</Fragment>
-        ),
-      )}
+      {nodes.map((n, i) => (
+        <Fragment key={i}>{n}</Fragment>
+      ))}
     </div>
   );
 }
