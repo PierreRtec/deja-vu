@@ -33,9 +33,14 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
     callbacks: {
       // Stratégie base de données : l'id n'est pas dans la session par défaut.
       // On l'y met pour scoper chaque recherche à l'historique de son propriétaire.
+      // Forme explicite : `session` est ici la ligne brute de l'adapter (avec
+      // sessionToken) ; la renvoyer telle quelle exposerait le jeton httpOnly
+      // dans /api/auth/session, lisible en JS.
       session({ session, user }) {
-        session.user.id = user.id;
-        return session;
+        return {
+          expires: session.expires,
+          user: { id: user.id, name: user.name, email: user.email, image: user.image },
+        } as typeof session;
       },
     },
   };
