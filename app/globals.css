@@ -477,9 +477,16 @@ button,
 .settings span {
   color: var(--text-2);
 }
+.step-body .settings {
+  margin-top: 0.7rem;
+}
+.step-note {
+  margin: 0.6rem 0 0;
+  font-size: 0.875rem;
+}
 .capture {
   margin: 0.85rem 0 0;
-  max-width: 340px;
+  max-width: 300px;
   border: 1px solid var(--border);
   border-radius: var(--radius);
   overflow: hidden;
@@ -490,6 +497,13 @@ button,
   display: block;
   width: 100%;
   height: auto;
+  /* Captures Meta en clair : on baisse l'éclat sur fond sombre. */
+  filter: brightness(0.86);
+}
+@media (prefers-color-scheme: light) {
+  .capture img {
+    filter: none;
+  }
 }
 
 .onb-wait {

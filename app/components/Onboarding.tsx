@@ -29,52 +29,75 @@ function ExternalIcon() {
 }
 
 export function Onboarding({ email }: { email: string | null }) {
+  // Libellés relevés sur le vrai parcours Meta (30/11/2026), mobile, en français.
   const steps: Step[] = [
     {
-      title: "Ouvre l'export de tes informations",
+      title: 'Crée une exportation',
       body: (
         <>
-          Instagram, puis <b>Centre de comptes</b> &gt; <b>Tes informations et autorisations</b> &gt;{' '}
-          <b>Exporter tes informations</b>. Le lien ci-dessus t&apos;y emmène directement.
+          Le bouton ci-dessus ouvre <b>Exporter vos informations</b> (Centre de comptes Meta). Touche{' '}
+          <b>Créer une exportation</b>.
         </>
       ),
+      capture: { src: '/onboarding/step-1-exporter.webp', alt: 'Écran Meta « Exporter vos informations » avec le bouton « Créer une exportation »' },
     },
     {
-      title: 'Crée une exportation vers Google Drive',
+      title: 'Choisis ton Instagram et un service externe',
       body: (
         <>
-          <b>Créer une exportation</b>, choisis ton compte Instagram, puis{' '}
-          <b>Exporter vers un service externe</b> &gt; <b>Google Drive</b>. Connecte{' '}
-          {email ? <b className="email">{email}</b> : 'le même compte Google qu’ici'} : c&apos;est ce
-          Drive que Déjà Vu lit.
+          Sélectionne ton profil <b>Instagram</b>, puis <b>Exporter vers un service externe</b>.
         </>
       ),
+      capture: { src: '/onboarding/step-2-service-externe.webp', alt: 'Écran Meta « Choisir où exporter » avec l’option « Exporter vers un service externe »' },
     },
     {
-      title: "Règle l'export une fois pour toutes",
-      body: (
-        <ul className="settings">
-          <li>
-            <span>Fréquence</span>
-            <b>Quotidienne</b>
-          </li>
-          <li>
-            <span>Format</span>
-            <b>JSON</b>
-          </li>
-          <li>
-            <span>Informations</span>
-            <b>Informations publicitaires</b>
-          </li>
-        </ul>
-      ),
-    },
-    {
-      title: "Lance l'export",
+      title: 'Sélectionne Google Drive',
       body: (
         <>
-          <b>Démarrer l&apos;exportation</b>. Meta prépare le premier envoi : compte quelques heures.
-          Ensuite, chaque jour, ton activité arrive toute seule.
+          Coche <b>Google Drive</b>, puis <b>Suivant</b>.
+        </>
+      ),
+      capture: { src: '/onboarding/step-3-google-drive.webp', alt: 'Liste des services externes, Google Drive coché' },
+    },
+    {
+      title: 'Tous les jours, pendant 3 ans',
+      body: (
+        <>
+          Choisis <b>Tous les jours</b> et la durée la plus longue, <b>3 ans</b>, puis <b>Suivant</b>.
+          Chaque envoi ne contient que les nouveautés depuis le précédent.
+        </>
+      ),
+      capture: { src: '/onboarding/step-4-frequence.webp', alt: 'Écran Meta de fréquence : « Tous les jours » et « 3 ans » sélectionnés' },
+    },
+    {
+      title: 'Associe ton Google Drive',
+      body: (
+        <>
+          Touche <b>Associer</b> et connecte{' '}
+          {email ? <b className="email">{email}</b> : 'le même compte Google qu’ici'}. C&apos;est ce
+          Drive que Déjà Vu lit : un autre compte et rien n&apos;arrivera ici.
+        </>
+      ),
+      capture: { src: '/onboarding/step-5-associer.webp', alt: 'Écran Meta « Connexion à Google Drive » avec le bouton « Associer »' },
+    },
+    {
+      title: 'Vérifie le format, puis lance',
+      body: (
+        <>
+          De retour sur Meta, contrôle ces réglages avant de lancer l&apos;exportation :
+          <ul className="settings">
+            <li>
+              <span>Format</span>
+              <b>JSON</b>
+            </li>
+            <li>
+              <span>Informations</span>
+              <b>Toutes</b>
+            </li>
+          </ul>
+          <p className="step-note">
+            En HTML, Déjà Vu ne peut rien lire. Le premier envoi met quelques heures à arriver.
+          </p>
         </>
       ),
     },
@@ -85,7 +108,8 @@ export function Onboarding({ email }: { email: string | null }) {
       <h2 id="onb-title">Branche ton Instagram</h2>
       <p className="onb-lead">
         Instagram peut déposer chaque jour une copie de ce que tu regardes sur ton Google Drive. Déjà Vu
-        la lit, en lecture seule, et la rend cherchable. À faire une seule fois, environ 3 minutes.
+        la lit, en lecture seule, et la rend cherchable. À faire une seule fois, environ 3 minutes,
+        idéalement sur ton téléphone.
       </p>
 
       <a className="onb-cta" href={EXPORT_URL} target="_blank" rel="noopener noreferrer">
