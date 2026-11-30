@@ -111,3 +111,13 @@ test('dailyLimit : 100 par défaut, surchargeable, valeur invalide ignorée', as
     else process.env.ASK_DAILY_LIMIT = saved;
   }
 });
+
+test('plainText retire le markdown sans toucher aux URL', async () => {
+  const { plainText } = await import('../src/agent/plainText');
+  assert.equal(
+    plainText('1. **https://www.instagram.com/reel/A_b-1/**. Un reel sur le `squat`'),
+    '1. https://www.instagram.com/reel/A_b-1/. Un reel sur le squat',
+  );
+  assert.equal(plainText('## Résultats\nrien'), 'Résultats\nrien');
+  assert.equal(plainText('texte simple'), 'texte simple');
+});
