@@ -1,5 +1,11 @@
 # Changelog
 
+## 1.1.0 (2026-11-30)
+
+- Self-hosting: a "Deploy with Vercel" button that provisions a Neon database, and a step-by-step guide (docs/self-hosting.md).
+- The database schema is applied automatically on every Vercel build (`vercel-build`), idempotently, and skipped when no database is configured.
+- Agent answers are plain text, in the app's informal French tone.
+
 ## 1.0.0 (2026-11-30)
 
 First public version.

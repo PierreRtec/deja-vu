@@ -9,7 +9,8 @@
     "start": "next start",
     "typecheck": "tsc --noEmit",
     "test:parse": "tsx scripts/testParse.ts",
-    "test": "node --import tsx --test tests/*.test.ts"
+    "test": "node --import tsx --test tests/*.test.ts",
+    "vercel-build": "node --import tsx scripts/applySchema.ts && next build"
   },
   "dependencies": {
     "@ai-sdk/anthropic": "^4.0.110",

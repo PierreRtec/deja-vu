@@ -30,6 +30,12 @@ Instagram ne conserve l'historique de visionnage que **6 jours** : le passé est
 
 La capture repose sur le mécanisme officiel de portabilité de Meta (« Exporter vos informations »), pas sur du scraping. Détails, alternatives et compromis : [docs/architecture.md](docs/architecture.md).
 
+## Héberger ta propre instance
+
+Ton historique reste dans ta base, sur ton compte Vercel. Le bouton crée une base Neon, demande cinq valeurs et construit l'app, tables comprises. Suis d'abord le [guide d'auto-hébergement](docs/self-hosting.md) (en anglais) : environ 15 minutes, configuration OAuth Google comprise.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPierreRtec%2Fdeja-vu&project-name=deja-vu&repository-name=deja-vu&env=ANTHROPIC_API_KEY%2CAUTH_SECRET%2CAUTH_GOOGLE_ID%2CAUTH_GOOGLE_SECRET%2CCRON_SECRET&envDescription=Anthropic+API+key+for+the+agent%2C+an+Auth.js+secret%2C+your+Google+OAuth+client%2C+and+a+secret+for+the+daily+cron.&envLink=https%3A%2F%2Fgithub.com%2FPierreRtec%2Fdeja-vu%2Fblob%2Fmaster%2Fdocs%2Fself-hosting.md&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
 ## Ce qui vaut la lecture
 
 - **Mesuré, pas affirmé.** Le succès se définit en `recall@k` : le reel perdu est-il dans les k premières réponses ? La vérité terrain se note au moment où l'on perd un reel, avant de savoir si l'outil le retrouve, et une contrainte en base refuse les cas dont la cible n'a jamais été captée.
@@ -46,7 +52,7 @@ La capture repose sur le mécanisme officiel de portabilité de Meta (« Exporte
 | Agent | Claude via le Vercel AI SDK, un seul outil, 6 étapes au plus |
 | Ingestion | Vercel Cron, quotidien, idempotent |
 
-## Lancer en local
+## Développer en local
 
 Prérequis : Node.js 22 ou plus, une base [Neon](https://neon.tech), une clé API Anthropic et un client OAuth Google (procédure dans `.env.local.example`).
 
@@ -84,7 +90,7 @@ Les scores seront publiés ici, y compris s'ils sont faibles, dès qu'il y aura 
 
 ## Statut
 
-Version 1 en ligne : connexion Google, onboarding guidé, ingestion automatique quotidienne et recherche par agent. L'app OAuth Google est en mode Test : seuls les testeurs déclarés peuvent se connecter (`drive.readonly` est un scope restreint, dont l'ouverture au public demande une vérification Google). Construit en public, dans le cadre d'un challenge.
+Version 1 en ligne : connexion Google, onboarding guidé, ingestion automatique quotidienne et recherche par agent. L'app OAuth Google est en mode Test : seuls les testeurs déclarés peuvent se connecter (`drive.readonly` est un scope restreint, dont l'ouverture au public demande une vérification Google). Pour l'utiliser, [héberge ta propre instance](docs/self-hosting.md). Construit en public, dans le cadre d'un challenge.
 
 ## Contribuer
 

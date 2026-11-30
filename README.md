@@ -30,6 +30,12 @@ Instagram keeps your viewing history for **only 6 days**, so the past cannot be 
 
 The capture relies on Meta's official portability feature ("Export your information"), not on scraping. Details, alternatives and trade-offs are in [docs/architecture.md](docs/architecture.md).
 
+## Run your own instance
+
+Your history stays in your database, on your Vercel account. The button below creates a Neon database, asks for five values and builds the app, tables included. Follow the [self-hosting guide](docs/self-hosting.md) first: it takes about 15 minutes, Google OAuth setup included.
+
+[![Deploy with Vercel](https://vercel.com/button)](https://vercel.com/new/clone?repository-url=https%3A%2F%2Fgithub.com%2FPierreRtec%2Fdeja-vu&project-name=deja-vu&repository-name=deja-vu&env=ANTHROPIC_API_KEY%2CAUTH_SECRET%2CAUTH_GOOGLE_ID%2CAUTH_GOOGLE_SECRET%2CCRON_SECRET&envDescription=Anthropic+API+key+for+the+agent%2C+an+Auth.js+secret%2C+your+Google+OAuth+client%2C+and+a+secret+for+the+daily+cron.&envLink=https%3A%2F%2Fgithub.com%2FPierreRtec%2Fdeja-vu%2Fblob%2Fmaster%2Fdocs%2Fself-hosting.md&stores=%5B%7B%22type%22%3A%22integration%22%2C%22integrationSlug%22%3A%22neon%22%2C%22productSlug%22%3A%22neon%22%2C%22protocol%22%3A%22storage%22%7D%5D)
+
 ## What makes it worth reading
 
 - **Measured, not claimed.** Success is defined as `recall@k`: is the lost reel in the top k answers? Ground truth is written down at the moment a reel is lost, before knowing whether the tool finds it, and a database constraint refuses cases whose target was never captured. [Evaluation protocol](docs/architecture.md#6-evaluation).
@@ -46,7 +52,7 @@ The capture relies on Meta's official portability feature ("Export your informat
 | Agent | Claude through the Vercel AI SDK, one tool, at most 6 steps |
 | Ingestion | Vercel Cron, daily, idempotent |
 
-## Run it locally
+## Develop locally
 
 Requirements: Node.js 22 or later, a [Neon](https://neon.tech) database, an Anthropic API key, and a Google OAuth client (setup steps are in `.env.local.example`).
 
@@ -97,7 +103,7 @@ tests/            unit tests for the pure functions
 
 ## Status
 
-Version 1 is live: Google sign-in, guided onboarding, daily automatic ingestion and agent search. The Google OAuth app is in test mode, so only declared test users can sign in (`drive.readonly` is a restricted scope; opening it to the public requires Google's verification). Built in public, as part of a challenge.
+Version 1 is live: Google sign-in, guided onboarding, daily automatic ingestion and agent search. The Google OAuth app is in test mode, so only declared test users can sign in (`drive.readonly` is a restricted scope; opening it to the public requires Google's verification). To use it, [run your own instance](docs/self-hosting.md). Built in public, as part of a challenge.
 
 ## Contributing
 
