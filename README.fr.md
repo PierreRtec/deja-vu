@@ -42,6 +42,10 @@ Ton historique reste dans ta base, sur ton compte Vercel. Le bouton crée une ba
 - **Simple avant malin.** Recherche plein texte Postgres avec une configuration française sur mesure (accents retirés, racinisation), et un LLM qui apporte la sémantique. Des embeddings seulement si le recall mesuré montre que le plein texte est le goulot.
 - **Privé par construction.** Chaque requête est cloisonnée à l'utilisateur connecté, le Drive est en lecture seule, l'endpoint de l'agent est plafonné, et aucune route n'affiche de secret. Le modèle de sécurité et les incidents rencontrés pendant le développement sont documentés.
 
+## Voir aussi
+
+[`instagram-watch-history`](https://github.com/PierreRtec/instagram-watch-history) : le parseur d'export derrière Déjà Vu, en bibliothèque et en commande autonomes. Transforme ton export Instagram en CSV de tout ce que tu as regardé, créateurs et hashtags compris.
+
 ## Stack
 
 | | |

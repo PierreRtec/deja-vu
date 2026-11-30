@@ -129,5 +129,5 @@ Recorded on purpose: each one changed a rule.
 
 - **History starts at install.** Instagram's 6-day retention makes older views unrecoverable.
 - **Google test mode.** `drive.readonly` is a restricted scope: until Google verifies the app (a security review), only declared test users (up to 100) can sign in.
-- **No author field.** Meta's export has no creator name, so "the reel from that creator" cannot be filtered yet.
+- **Creator and hashtags are not indexed yet.** The export does carry them (an earlier version of this document wrongly said otherwise): the creator on every entry, hashtags on about 40 % of them. Déjà Vu does not search on them yet; the parser in [`instagram-watch-history`](https://github.com/PierreRtec/instagram-watch-history) already extracts both.
 - **Small evaluation set.** Early numbers come from few users; generalisation must be checked as more people use it.

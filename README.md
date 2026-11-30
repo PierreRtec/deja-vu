@@ -42,6 +42,10 @@ Your history stays in your database, on your Vercel account. The button below cr
 - **Simple before clever.** Postgres full-text search with a custom French configuration (accents stripped, French stemming), plus an LLM that supplies the semantics. Embeddings only if the measured recall says full-text is the bottleneck.
 - **Private by construction.** Every query is scoped to the signed-in user, the Drive is read-only, the LLM endpoint is rate-limited, and no route ever prints a secret. The [security model](docs/architecture.md#5-security-and-privacy-model) and the [incidents found during development](docs/architecture.md#7-incidents-found-during-development) are documented.
 
+## Related
+
+[`instagram-watch-history`](https://github.com/PierreRtec/instagram-watch-history): the export parser behind Déjà Vu, as a standalone library and command-line tool. Turn your Instagram export into a CSV of everything you watched, creator and hashtags included.
+
 ## Stack
 
 | | |
