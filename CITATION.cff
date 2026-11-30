@@ -1,0 +1,18 @@
+cff-version: 1.2.0
+message: "Si tu réutilises ce projet, merci de le citer ainsi."
+title: "Déjà Vu"
+abstract: "Une mémoire cherchable de ce que tu as vu sur Instagram, retrouvée par un agent, avec un protocole d'évaluation recall@k."
+type: software
+authors:
+  - family-names: Rondeau
+    given-names: Pierre
+repository-code: "https://github.com/PierreRtec/deja-vu"
+url: "https://deja-vu-green.vercel.app"
+license: MIT
+keywords:
+  - agent
+  - llm
+  - evaluation
+  - recall
+  - instagram
+  - nextjs

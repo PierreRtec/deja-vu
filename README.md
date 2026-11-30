@@ -13,20 +13,23 @@ Contrainte mesurée : Instagram ne conserve l'historique de visionnage que **6 j
 ## Comment ça marche
 
 ```
-Bouton d'onboarding -> deep-link EYI (une URL)
-  -> Instagram configure un export quotidien vers le Google Drive de l'utilisateur
-    -> un cron quotidien lit le dernier export du Drive
-      -> parse videos_watched + posts_viewed (URL, légende, date)
-        -> upsert dédoublonné par URL dans Postgres
+Connexion Google (lecture seule du Drive)
+  -> onboarding guidé : l'utilisateur programme « Exporter vos informations »
+     vers son Google Drive, tous les jours (captures du vrai parcours Meta)
+    -> Meta dépose chaque jour un dossier daté avec videos_watched.json et posts_viewed.json
+      -> un cron quotidien (ou le bouton « vérifier mon Drive ») lit les derniers dépôts
+        -> parse (URL, titre, légende, date) puis upsert dédoublonné par utilisateur et URL
           -> recherche plein texte + agent -> tu retrouves
 ```
 
-La capture repose sur le mécanisme officiel de portabilité de Meta (Export/Transfer Your Information), programmé en quotidien vers le Drive de l'utilisateur. La fréquence de capture (quotidienne) reste sous la rétention (6 jours), donc aucune fenêtre n'est perdue tant que le cron tourne.
+La capture repose sur le mécanisme officiel de portabilité de Meta (« Exporter vos informations »), programmé tous les jours vers le Drive de l'utilisateur, au format JSON. Les envois programmés sont incrémentaux. La fréquence de capture (quotidienne) reste sous la rétention (6 jours), donc aucune fenêtre n'est perdue tant que l'export tourne. L'export récurrent expire au bout de 1 à 3 ans selon le réglage choisi.
 
 ## Fonctionnalités (V1)
 
-- Ingestion quotidienne de l'historique depuis Google Drive.
-- Stockage dédoublonné par URL (titre, légende, première et dernière vue, nombre de vues).
+- Multi-utilisateur : chaque compte Google ne voit que son propre historique.
+- Onboarding du nouvel utilisateur : six étapes illustrées pour programmer l'export Meta vers son Drive.
+- Ingestion quotidienne depuis Google Drive, plus un bouton « vérifier mon Drive » pour importer sans attendre.
+- Stockage dédoublonné par utilisateur et URL (titre, légende, première et dernière vue, nombre de vues).
 - Recherche plein texte française, insensible aux accents et avec racinisation (`unaccent` + `french_stem`).
 - Un agent (Claude via l'AI SDK) qui prend une requête floue, la reformule (synonymes, élargissement) et répond avec les reels candidats et leurs liens, sans jamais inventer d'URL.
 - Protocole d'évaluation `recall@k` pour mesurer si l'agent retrouve vraiment.
@@ -47,11 +50,13 @@ La capture repose sur le mécanisme officiel de portabilité de Meta (Export/Tra
 
 ## Architecture du code
 
-- `src/ingestion/` : `parseExport` (lit les JSON de l'export dans le ZIP, gère l'arborescence imbriquée et les fenêtres fusionnées), `dedupe` (dédoublonnage par URL), `load` (upsert par lots).
-- `src/agent/` : `searchItems` (recherche plein texte pure, sans LLM, réutilisable) et `dejaVu` (l'agent et son outil).
+- `src/ingestion/` : `parseExport` (JSON de l'export, en clair depuis le Drive ou dans un ZIP), `dedupe` (dédoublonnage par URL), `load` (upsert par lots, scopé à un utilisateur), `ingestFromDrive` (lecture des derniers dépôts Meta sur le Drive).
+- `src/drive/` : client Google Drive minimal en REST.
+- `src/agent/` : `searchItems` (recherche plein texte pure, sans LLM, filtrée par utilisateur) et `dejaVu` (l'agent et son outil).
 - `src/eval/` : `recall` (harness `recall@k` pur, retriever injecté) et `retrievers` (baseline plein texte et agent).
-- `app/` : l'UI PWA et les routes API (`/api/ask`, `/api/auth`, `/api/cron/ingest`).
-- `db/schema.sql` : schéma Postgres (items, cas d'éval, tables Auth.js).
+- `app/` : l'UI PWA (connexion, onboarding, recherche) et les routes API (`/api/ask`, `/api/sync`, `/api/auth`, `/api/cron/ingest`).
+- `db/schema.sql` : schéma Postgres (items, cas d'éval, tables Auth.js). `scripts/migrate*.ts` : migrations d'une base existante.
+- `tests/` : tests des fonctions pures (`npm test`), sans base ni réseau.
 
 ## Démarrage local
 
@@ -64,10 +69,16 @@ npm run dev
 
 Variables d'environnement : voir `.env.local.example` (base Neon, clé du modèle, OAuth Google, secret du cron).
 
-Charger un export Instagram local dans la base :
+Charger un export Instagram local (ZIP) dans l'historique d'un utilisateur (`users.id`) :
 
 ```bash
-node --env-file=.env.local --import tsx src/ingestion/load.ts <chemin-du-zip>
+node --env-file=.env.local --import tsx src/ingestion/load.ts --user <id> <chemin-du-zip>
+```
+
+Vérifier avant de pousser :
+
+```bash
+npm run typecheck && npm test && npm run build
 ```
 
 ## Évaluation (recall@k)
@@ -76,21 +87,28 @@ La question n'est pas « est-ce que ça compile » mais « est-ce que l'agent re
 
 - La vérité terrain se note **au moment où l'utilisateur perd un reel** (sa requête spontanée et le reel cible), avant de savoir si l'outil le retrouve.
 - Le chiffre final se mesure sur un jeu de requêtes jamais utilisé pour régler l'agent.
-- Un contrainte en base (`eval_cases.target_url` référence `items.url`) empêche d'enregistrer un cas dont la cible n'a pas été réellement captée : le KPI reste honnête.
+- Une contrainte en base (`(eval_cases.user_id, target_url)` référence `items(user_id, url)`) empêche d'enregistrer un cas dont la cible n'a pas été réellement captée pour cet utilisateur : le KPI reste honnête.
 
 ```bash
-node --env-file=.env.local --import tsx scripts/addCase.ts --target <url> "ma requête floue"
-node --env-file=.env.local --import tsx scripts/evalRecall.ts          # baseline plein texte
-node --env-file=.env.local --import tsx scripts/evalRecall.ts --agent  # avec l'agent
+node --env-file=.env.local --import tsx scripts/addCase.ts --user <id> --target <url> "ma requête floue"
+node --env-file=.env.local --import tsx scripts/evalRecall.ts --user <id>          # baseline plein texte
+node --env-file=.env.local --import tsx scripts/evalRecall.ts --user <id> --agent  # avec l'agent
 ```
+
+Les scores seront publiés ici, y compris s'ils sont faibles, dès que le jeu de cas réels sera constitué.
 
 ## Vie privée
 
-L'historique de visionnage est une donnée intime. Le Drive est lu en lecture seule, rien d'inutile n'est stocké, et les scripts de diagnostic n'affichent que des compteurs, jamais le contenu.
+L'historique de visionnage est une donnée intime :
+
+- l'app exige une connexion, et chaque recherche est cloisonnée à l'historique de son propriétaire ;
+- le Drive est lu en lecture seule, rien d'inutile n'est stocké ;
+- les scripts de diagnostic n'affichent que des compteurs, jamais le contenu ;
+- les captures de l'onboarding sont anonymisées.
 
 ## Statut
 
-V1 : recherche en ligne et fonctionnelle. Ingestion automatique câblée (s'active avec une app OAuth Google). Projet construit dans le cadre d'un challenge, développé en public.
+V1 en ligne : connexion Google, onboarding, ingestion automatique quotidienne et recherche par agent. L'app OAuth Google est en mode Test : seuls les testeurs déclarés peuvent se connecter (`drive.readonly` est un scope restreint, dont l'ouverture au public demande une vérification Google). Projet construit dans le cadre d'un challenge, développé en public.
 
 ## Licence
 
