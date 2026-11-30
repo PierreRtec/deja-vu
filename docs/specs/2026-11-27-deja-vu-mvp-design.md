@@ -1,9 +1,11 @@
-# Déjà Vu — Design V1 (MVP)
+# Déjà Vu : design V1 (MVP)
 
 - Date : 2026-11-27
 - Auteur : Pierre Rondeau (co-pilote : challenge et rédaction)
 - Statut : design validé, en attente de relecture avant plan d'implémentation
-- Cadre : livrable du challenge recrutement Vercel (point 09, deadline 17/12/2026)
+- Cadre : projet construit en public, dans le cadre d'un challenge
+
+> Document de cadrage historique, figé au 27/11/2026. L'état à jour (multi-utilisateur, onboarding guidé, dépôt Meta en JSON et non en ZIP) est décrit dans [docs/architecture.md](../architecture.md).
 
 ## 1. Problème
 
@@ -46,7 +48,7 @@ Promesse honnête (vu la rétention de 6 jours) : « à partir de maintenant, tu
 | Auth + Drive | Auth.js + Google, scope `drive.readonly` | Lire le Drive où Instagram dépose l'export |
 | Base | Postgres (Neon) | Gratuit, serverless, s'intègre à Vercel |
 | Recherche | Full-text Postgres (`tsvector`) d'abord | Petit volume, pas d'embeddings tant que le recall n'est pas mesuré |
-| Agent | Claude via Vercel AI SDK (eve à évaluer en phase 0) | Expertise Anthropic + terrain Rémi |
+| Agent | Claude via Vercel AI SDK (eve à évaluer en phase 0) | Écosystème Anthropic et Vercel |
 | Ingestion | Vercel Cron quotidien | Pull le dernier export, upsert dédoublonné |
 
 Flux :
@@ -76,14 +78,14 @@ Bouton onboarding → deep-link EYI (une URL)
 
 Requête floue (« le truc sport où on comprime un membre pour arriver au RPE 8 plus vite ») → l'agent (Claude via AI SDK) reformule en termes de recherche → full-text Postgres → top-k → l'agent répond avec les reels candidats et leurs liens. Le LLM compense l'absence de sémantique : on mesure le recall avant d'envisager des embeddings.
 
-## 9. Protocole d'éval (le livrable qui parle à Rémi)
+## 9. Protocole d'éval
 
 - Métrique : **recall@k**. Sur N requêtes réelles, le reel cible est-il dans les k premiers résultats ? Binaire par requête.
 - Ground truth noté **en amont** : au moment où l'utilisateur perd un reel, il saisit sa requête spontanée **et** le reel cible, avant de savoir si l'outil le retrouve.
-- Jeu de requêtes **figé**. Le chiffre final se mesure sur des requêtes **jamais utilisées pour régler l'agent** (learning du juge candidatures : le chiffre montré à Rémi vient d'un jeu de test jamais vu).
+- Jeu de requêtes **figé**. Le chiffre final se mesure sur des requêtes **jamais utilisées pour régler l'agent**.
 - **Multi-user** (Pierre + coloc) pour éviter le sur-ajustement sur Pierre ; généralisation à élargir plus tard.
 - Seuil de succès : recall@k ≥ 80 %.
-- **Bench de modèles** : Sonnet 5.5 d'abord, puis Haiku 5.5 en comparaison (recall@k atteint vs coût par requête). Ce comparatif est en soi un résultat d'éval à montrer à Rémi.
+- **Bench de modèles** : Sonnet 5.5 d'abord, puis Haiku 5.5 en comparaison (recall@k atteint vs coût par requête). Ce comparatif est en soi un résultat d'éval à publier.
 
 ## 10. Écosystème Vercel à exploiter
 
@@ -120,4 +122,4 @@ AI SDK, Vercel Cron, Postgres/Neon, observabilité, et les plugins, skills et re
 
 ## 13. KPI de succès
 
-recall@k au-dessus d'un seuil fixé par Pierre, sur un jeu figé multi-user, mesuré en usage réel avant le 17/12. C'est l'indicateur qui prouve que l'agent retrouve vraiment, et le résultat à montrer à Rémi.
+recall@k au-dessus d'un seuil fixé par Pierre, sur un jeu figé multi-user, mesuré en usage réel avant le 17/12. C'est l'indicateur qui prouve que l'agent retrouve vraiment, et le résultat à publier.

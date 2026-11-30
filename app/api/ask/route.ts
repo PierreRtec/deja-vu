@@ -1,5 +1,6 @@
 import { askDejaVu } from '../../../src/agent/dejaVu';
 import { currentUserId } from '../../../auth';
+import { MAX_QUERY_LENGTH, reserveAsk } from '../../../src/agent/usage';
 
 // L'agent utilise Neon et Anthropic : runtime Node uniquement, pas d'edge.
 export const runtime = 'nodejs';
@@ -24,6 +25,18 @@ export async function POST(req: Request) {
       : '';
   if (!query) {
     return Response.json({ error: 'Le champ « query » est requis.' }, { status: 400 });
+  }
+  if (query.length > MAX_QUERY_LENGTH) {
+    return Response.json(
+      { error: `Requête trop longue : ${MAX_QUERY_LENGTH} caractères au maximum.` },
+      { status: 400 },
+    );
+  }
+  if (!(await reserveAsk(userId))) {
+    return Response.json(
+      { error: 'Limite de recherches atteinte pour aujourd’hui. Réessaie demain.' },
+      { status: 429 },
+    );
   }
   try {
     const r = await askDejaVu({ query, userId });

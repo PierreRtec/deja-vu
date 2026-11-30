@@ -58,44 +58,6 @@ function quote(value: string): string {
 }
 
 /**
- * Liste les .zip récents, du plus récent au plus ancien.
- * folderId : restreint au dossier donné (défaut : env DRIVE_FOLDER_ID).
- * nameContains : filtre sur le nom (défaut "instagram"), abandonné si aucun résultat.
- */
-export async function listRecentZips(
-  accessToken: string,
-  opts: { folderId?: string; nameContains?: string; pageSize?: number } = {},
-): Promise<DriveFile[]> {
-  const folderId = opts.folderId ?? process.env.DRIVE_FOLDER_ID;
-  const nameContains = opts.nameContains ?? 'instagram';
-  const base = [
-    'trashed = false',
-    "(mimeType = 'application/zip' or mimeType = 'application/x-zip-compressed' or name contains '.zip')",
-  ];
-  if (folderId) base.push(`'${quote(folderId)}' in parents`);
-
-  const run = async (extra: string[]): Promise<DriveFile[]> => {
-    const params = new URLSearchParams({
-      q: [...base, ...extra].join(' and '),
-      orderBy: 'modifiedTime desc',
-      pageSize: String(opts.pageSize ?? 10),
-      fields: 'files(id,name,mimeType,modifiedTime,size)',
-      supportsAllDrives: 'true',
-      includeItemsFromAllDrives: 'true',
-    });
-    const res = await fetch(`${FILES_URL}?${params}`, {
-      headers: { Authorization: `Bearer ${accessToken}` },
-    });
-    if (!res.ok) throw new Error(`Drive files.list a répondu ${res.status}`);
-    const json = (await res.json()) as { files?: DriveFile[] };
-    return json.files ?? [];
-  };
-
-  const named = await run([`name contains '${quote(nameContains)}'`]);
-  return named.length ? named : run([]);
-}
-
-/**
  * Liste les fichiers portant exactement ce nom (ex. "videos_watched.json"),
  * du plus récemment modifié au plus ancien. Chaque transfert quotidien dépose
  * son propre exemplaire dans son dossier daté ; on en prend les derniers.

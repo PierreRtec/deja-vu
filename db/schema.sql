@@ -89,3 +89,12 @@ CREATE TABLE IF NOT EXISTS users (
   image TEXT,
   PRIMARY KEY (id)
 );
+
+-- Plafond d'appels à l'agent par utilisateur (24 h glissantes, voir src/agent/usage.ts).
+CREATE TABLE IF NOT EXISTS ask_usage (
+  id      bigint GENERATED ALWAYS AS IDENTITY PRIMARY KEY,
+  user_id integer NOT NULL,
+  at      timestamptz NOT NULL DEFAULT now()
+);
+
+CREATE INDEX IF NOT EXISTS ask_usage_user_at_idx ON ask_usage (user_id, at);

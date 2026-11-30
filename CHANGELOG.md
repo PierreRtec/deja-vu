@@ -1,0 +1,15 @@
+# Changelog
+
+## 1.0.0 (2026-11-30)
+
+First public version.
+
+- Google sign-in with read-only Drive access; the whole app requires a session.
+- Guided onboarding for new users: six steps, with anonymised screenshots of Meta's "Export your information" flow, to schedule a daily export to Google Drive.
+- Daily ingestion by Vercel Cron, plus an on-demand "check my Drive" button. Idempotent upsert that re-reads the last three daily transfers.
+- Per-user history: `items` keyed on `(user_id, url)`; every search is scoped to the signed-in user.
+- French full-text search with a custom `fr_unaccent` configuration (accents stripped, French stemming).
+- Search agent: Claude through the Vercel AI SDK, one tool, at most 6 steps, never invents a link.
+- Cost guard on the agent endpoint: 500-character queries and a per-user cap over 24 hours.
+- `recall@k` evaluation protocol: harness, case recording, baseline and agent retrievers.
+- CI (typecheck, unit tests, build without secrets), Dependabot, documentation of decisions, security model and incidents.

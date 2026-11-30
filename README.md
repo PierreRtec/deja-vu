@@ -1,115 +1,108 @@
 # Déjà Vu
 
-Une mémoire cherchable de ce que tu as vu sur Instagram. Tu décris un reel ou un post, même de façon floue, et un agent le retrouve dans ton historique au lieu de te renvoyer scroller.
+[![CI](https://github.com/PierreRtec/deja-vu/actions/workflows/ci.yml/badge.svg)](https://github.com/PierreRtec/deja-vu/actions/workflows/ci.yml)
+[![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 
-**Démo en ligne :** https://deja-vu-green.vercel.app
+**A searchable memory of what you watched on Instagram.** Describe a reel, even vaguely, and an agent finds it in your history, instead of sending you back to scroll.
 
-## Le problème
+[Live app](https://deja-vu-green.vercel.app) · [Architecture and decisions](docs/architecture.md) · [Version française](README.fr.md)
 
-Scroller Instagram engloutit du temps. On y voit des infos utiles (sport, travail, finances, idées), on se dit « intéressant », et on oublie. Pour retrouver une vidéo vue il y a quelques jours, il faut retourner dans l'app et re-scroller, ce qui relance le piège. Aucune solution simple n'existe.
+<p align="center">
+  <img src="docs/images/search.png" alt="Search: a vague French query, the agent answers with the matching reels and their links" width="270" />
+  &nbsp;
+  <img src="docs/images/onboarding.png" alt="Onboarding: six illustrated steps to schedule Instagram's daily export to Google Drive" width="270" />
+</p>
 
-Contrainte mesurée : Instagram ne conserve l'historique de visionnage que **6 jours**, même avec un export « depuis le début ». L'historique profond est irrécupérable. Déjà Vu ne peut donc qu'**accumuler à partir de son installation**. La promesse honnête est : « à partir de maintenant, tu ne perds plus une vidéo vue », pas « retrouve tout ton passé ».
+<sub>Screenshots use synthetic demo data. The app interface is in French.</sub>
 
-## Comment ça marche
+## Why
 
-```
-Connexion Google (lecture seule du Drive)
-  -> onboarding guidé : l'utilisateur programme « Exporter vos informations »
-     vers son Google Drive, tous les jours (captures du vrai parcours Meta)
-    -> Meta dépose chaque jour un dossier daté avec videos_watched.json et posts_viewed.json
-      -> un cron quotidien (ou le bouton « vérifier mon Drive ») lit les derniers dépôts
-        -> parse (URL, titre, légende, date) puis upsert dédoublonné par utilisateur et URL
-          -> recherche plein texte + agent -> tu retrouves
-```
+You see something useful on Instagram (a workout, a recipe, a money tip), think "interesting", and it is gone. Finding it again means scrolling again, which restarts the loop.
 
-La capture repose sur le mécanisme officiel de portabilité de Meta (« Exporter vos informations »), programmé tous les jours vers le Drive de l'utilisateur, au format JSON. Les envois programmés sont incrémentaux. La fréquence de capture (quotidienne) reste sous la rétention (6 jours), donc aucune fenêtre n'est perdue tant que l'export tourne. L'export récurrent expire au bout de 1 à 3 ans selon le réglage choisi.
+Instagram keeps your viewing history for **only 6 days**, so the past cannot be recovered. Déjà Vu makes a narrower, honest promise: **from now on, you won't lose a reel you watched.**
 
-## Fonctionnalités (V1)
+## How it works
 
-- Multi-utilisateur : chaque compte Google ne voit que son propre historique.
-- Onboarding du nouvel utilisateur : six étapes illustrées pour programmer l'export Meta vers son Drive.
-- Ingestion quotidienne depuis Google Drive, plus un bouton « vérifier mon Drive » pour importer sans attendre.
-- Stockage dédoublonné par utilisateur et URL (titre, légende, première et dernière vue, nombre de vues).
-- Recherche plein texte française, insensible aux accents et avec racinisation (`unaccent` + `french_stem`).
-- Un agent (Claude via l'AI SDK) qui prend une requête floue, la reformule (synonymes, élargissement) et répond avec les reels candidats et leurs liens, sans jamais inventer d'URL.
-- Protocole d'évaluation `recall@k` pour mesurer si l'agent retrouve vraiment.
+1. **Sign in with Google** (read-only access to your Drive).
+2. **Schedule Instagram's daily export** to your Drive. A guided screen shows the six steps of Meta's flow, with real screenshots. It takes about 3 minutes, once.
+3. **Every night**, Déjà Vu reads the latest export from your Drive and adds the reels and posts you watched to your private history. A "check my Drive" button does it on demand.
+4. **Ask in plain words.** An agent (Claude) rewrites your query, searches your history several times if needed, and answers with the matching reels and their links. It never invents a link.
 
-**Repoussé plus tard :** vérification de contenu (debunk) en v1.5 ; favoris, export, embeddings, notifications en v2.
+The capture relies on Meta's official portability feature ("Export your information"), not on scraping. Details, alternatives and trade-offs are in [docs/architecture.md](docs/architecture.md).
+
+## What makes it worth reading
+
+- **Measured, not claimed.** Success is defined as `recall@k`: is the lost reel in the top k answers? Ground truth is written down at the moment a reel is lost, before knowing whether the tool finds it, and a database constraint refuses cases whose target was never captured. [Evaluation protocol](docs/architecture.md#6-evaluation).
+- **Simple before clever.** Postgres full-text search with a custom French configuration (accents stripped, French stemming), plus an LLM that supplies the semantics. Embeddings only if the measured recall says full-text is the bottleneck.
+- **Private by construction.** Every query is scoped to the signed-in user, the Drive is read-only, the LLM endpoint is rate-limited, and no route ever prints a secret. The [security model](docs/architecture.md#5-security-and-privacy-model) and the [incidents found during development](docs/architecture.md#7-incidents-found-during-development) are documented.
 
 ## Stack
 
-| Brique | Choix |
+| | |
 |---|---|
-| Framework | Next.js (App Router) + PWA |
-| Hébergement | Vercel |
-| Base | Postgres (Neon, serverless) |
-| Recherche | Plein texte Postgres (`tsvector`, config `fr_unaccent`) |
-| Agent | Claude via Vercel AI SDK |
-| Auth + Drive | Auth.js + Google (`drive.readonly`) |
-| Ingestion | Vercel Cron quotidien |
+| App | Next.js (App Router), installable PWA, deployed on Vercel |
+| Auth | Auth.js v5 with Google, database sessions |
+| Data and search | Neon Postgres, `tsvector` with a custom `fr_unaccent` configuration |
+| Agent | Claude through the Vercel AI SDK, one tool, at most 6 steps |
+| Ingestion | Vercel Cron, daily, idempotent |
 
-## Architecture du code
+## Run it locally
 
-- `src/ingestion/` : `parseExport` (JSON de l'export, en clair depuis le Drive ou dans un ZIP), `dedupe` (dédoublonnage par URL), `load` (upsert par lots, scopé à un utilisateur), `ingestFromDrive` (lecture des derniers dépôts Meta sur le Drive).
-- `src/drive/` : client Google Drive minimal en REST.
-- `src/agent/` : `searchItems` (recherche plein texte pure, sans LLM, filtrée par utilisateur) et `dejaVu` (l'agent et son outil).
-- `src/eval/` : `recall` (harness `recall@k` pur, retriever injecté) et `retrievers` (baseline plein texte et agent).
-- `app/` : l'UI PWA (connexion, onboarding, recherche) et les routes API (`/api/ask`, `/api/sync`, `/api/auth`, `/api/cron/ingest`).
-- `db/schema.sql` : schéma Postgres (items, cas d'éval, tables Auth.js). `scripts/migrate*.ts` : migrations d'une base existante.
-- `tests/` : tests des fonctions pures (`npm test`), sans base ni réseau.
-
-## Démarrage local
+Requirements: Node.js 22 or later, a [Neon](https://neon.tech) database, an Anthropic API key, and a Google OAuth client (setup steps are in `.env.local.example`).
 
 ```bash
 npm install
-cp .env.local.example .env.local   # puis remplir les valeurs
+cp .env.local.example .env.local   # then fill in the values
 node --env-file=.env.local --import tsx scripts/applySchema.ts
 npm run dev
 ```
 
-Variables d'environnement : voir `.env.local.example` (base Neon, clé du modèle, OAuth Google, secret du cron).
-
-Charger un export Instagram local (ZIP) dans l'historique d'un utilisateur (`users.id`) :
+Load a local Instagram export (ZIP) into a user's history (`users.id`):
 
 ```bash
-node --env-file=.env.local --import tsx src/ingestion/load.ts --user <id> <chemin-du-zip>
+node --env-file=.env.local --import tsx src/ingestion/load.ts --user <id> <path-to-zip>
 ```
 
-Vérifier avant de pousser :
+Checks run in CI on every push:
 
 ```bash
 npm run typecheck && npm test && npm run build
 ```
 
-## Évaluation (recall@k)
-
-La question n'est pas « est-ce que ça compile » mais « est-ce que l'agent retrouve vraiment ». On mesure donc `recall@k` : sur N requêtes réelles, le reel cible est-il dans les k premiers résultats renvoyés ?
-
-- La vérité terrain se note **au moment où l'utilisateur perd un reel** (sa requête spontanée et le reel cible), avant de savoir si l'outil le retrouve.
-- Le chiffre final se mesure sur un jeu de requêtes jamais utilisé pour régler l'agent.
-- Une contrainte en base (`(eval_cases.user_id, target_url)` référence `items(user_id, url)`) empêche d'enregistrer un cas dont la cible n'a pas été réellement captée pour cet utilisateur : le KPI reste honnête.
+## Evaluate the agent
 
 ```bash
-node --env-file=.env.local --import tsx scripts/addCase.ts --user <id> --target <url> "ma requête floue"
-node --env-file=.env.local --import tsx scripts/evalRecall.ts --user <id>          # baseline plein texte
-node --env-file=.env.local --import tsx scripts/evalRecall.ts --user <id> --agent  # avec l'agent
+# Record a case when you lose a reel: your spontaneous query and the reel you wanted
+node --env-file=.env.local --import tsx scripts/addCase.ts --user <id> --target <url> "my vague query"
+
+# Measure recall@1, 3, 5, 10
+node --env-file=.env.local --import tsx scripts/evalRecall.ts --user <id>          # full-text baseline
+node --env-file=.env.local --import tsx scripts/evalRecall.ts --user <id> --agent  # with the agent
 ```
 
-Les scores seront publiés ici, y compris s'ils sont faibles, dès que le jeu de cas réels sera constitué.
+Scores will be published in this repository, including weak ones, once there are enough real cases.
 
-## Vie privée
+## Project layout
 
-L'historique de visionnage est une donnée intime :
+```
+app/              UI (sign-in, onboarding, search) and API routes
+src/ingestion/    export parsing, de-duplication, per-user upsert, Drive ingestion
+src/drive/        minimal Google Drive REST client
+src/agent/        full-text search tool, the agent, usage cap
+src/eval/         recall@k harness and retrievers
+db/schema.sql     Postgres schema (fresh install)
+scripts/          migrations and command-line tools
+tests/            unit tests for the pure functions
+```
 
-- l'app exige une connexion, et chaque recherche est cloisonnée à l'historique de son propriétaire ;
-- le Drive est lu en lecture seule, rien d'inutile n'est stocké ;
-- les scripts de diagnostic n'affichent que des compteurs, jamais le contenu ;
-- les captures de l'onboarding sont anonymisées.
+## Status
 
-## Statut
+Version 1 is live: Google sign-in, guided onboarding, daily automatic ingestion and agent search. The Google OAuth app is in test mode, so only declared test users can sign in (`drive.readonly` is a restricted scope; opening it to the public requires Google's verification). Built in public, as part of a challenge.
 
-V1 en ligne : connexion Google, onboarding, ingestion automatique quotidienne et recherche par agent. L'app OAuth Google est en mode Test : seuls les testeurs déclarés peuvent se connecter (`drive.readonly` est un scope restreint, dont l'ouverture au public demande une vérification Google). Projet construit dans le cadre d'un challenge, développé en public.
+## Contributing
 
-## Licence
+Issues and pull requests are welcome: see [CONTRIBUTING.md](CONTRIBUTING.md). To report a security problem privately, see [SECURITY.md](SECURITY.md).
 
-MIT.
+## License
+
+[MIT](LICENSE) © Pierre Rondeau

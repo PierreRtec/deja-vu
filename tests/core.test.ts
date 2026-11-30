@@ -93,3 +93,21 @@ test('normalizeUrl ignore le slash final', () => {
     normalizeUrl('https://www.instagram.com/reel/A'),
   );
 });
+
+test('dailyLimit : 100 par défaut, surchargeable, valeur invalide ignorée', async () => {
+  const { dailyLimit } = await import('../src/agent/usage');
+  const saved = process.env.ASK_DAILY_LIMIT;
+  try {
+    delete process.env.ASK_DAILY_LIMIT;
+    assert.equal(dailyLimit(), 100);
+    process.env.ASK_DAILY_LIMIT = '20';
+    assert.equal(dailyLimit(), 20);
+    process.env.ASK_DAILY_LIMIT = 'abc';
+    assert.equal(dailyLimit(), 100);
+    process.env.ASK_DAILY_LIMIT = '-5';
+    assert.equal(dailyLimit(), 100);
+  } finally {
+    if (saved === undefined) delete process.env.ASK_DAILY_LIMIT;
+    else process.env.ASK_DAILY_LIMIT = saved;
+  }
+});
