@@ -27,5 +27,7 @@ export async function GET(request: Request) {
       summary.errors++;
     }
   }
+  // Compteurs seulement, jamais d'identifiant ni de contenu.
+  console.log('cron ingest', JSON.stringify(summary));
   return NextResponse.json(summary);
 }
