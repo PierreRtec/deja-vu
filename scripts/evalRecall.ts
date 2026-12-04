@@ -3,6 +3,8 @@
 //   node --env-file=.env.local --import tsx scripts/evalRecall.ts --agent         # agent (Sonnet)
 //   node --env-file=.env.local --import tsx scripts/evalRecall.ts --agent --model haiku
 //   --user <users.id> obligatoire   ... --write   (persiste found_rank)
+//   --split dev (défaut) | test | all. On règle l'agent sur dev ; le chiffre
+//   publié se mesure sur test, sans avoir rien réglé dessus.
 // N'affiche que des agrégats et des ids (jamais requêtes ni URL : données intimes).
 import { neon } from '@neondatabase/serverless';
 import { evalRecall, type EvalCase } from '../src/eval/recall.js';
@@ -22,13 +24,19 @@ if (!Number.isInteger(user)) {
   console.error('Usage : evalRecall.ts --user <users.id> [--agent] [--model haiku] [--write]');
   process.exit(1);
 }
+const split = opt('--split') ?? 'dev';
+if (!['dev', 'test', 'all'].includes(split)) {
+  console.error('--split attend dev, test ou all');
+  process.exit(1);
+}
 const modelName = opt('--model') ?? 'sonnet';
 const model = (MODELS as Record<string, string>)[modelName] ?? modelName;
 
 const sql = neon(process.env.DATABASE_URL!);
 const rows = await sql.query(
-  'SELECT id, query_text, target_url FROM eval_cases WHERE user_id = $1 ORDER BY id',
-  [user],
+  `SELECT id, query_text, target_url FROM eval_cases
+    WHERE user_id = $1 AND ($2 = 'all' OR split = $2) ORDER BY id`,
+  [user, split],
 );
 
 const cases: EvalCase[] = rows.map((r) => ({
@@ -38,7 +46,7 @@ const cases: EvalCase[] = rows.map((r) => ({
 }));
 
 if (cases.length === 0) {
-  console.log("aucun cas d'éval. Enregistre-en avec scripts/addCase.ts quand tu perds un reel.");
+  console.log(`aucun cas d'éval dans le lot ${split}. Saisis-en avec exportReels.ts puis importCases.ts.`);
   process.exit(0);
 }
 
@@ -47,6 +55,7 @@ const retriever = useAgent ? agentRetriever(user, model) : rawRetriever(sql, use
 const { results, reports } = await evalRecall(cases, retriever, ks);
 
 console.log(`retriever : ${useAgent ? `agent (${model})` : 'full-text nu (baseline)'}`);
+console.log(`lot       : ${split}`);
 console.log(`cas       : ${cases.length}`);
 for (const rep of reports) {
   console.log(`recall@${rep.k}`.padEnd(11), `${(rep.recall * 100).toFixed(0)}%`.padStart(4), `(${rep.hits}/${rep.total})`);

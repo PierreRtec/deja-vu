@@ -1,3 +1,4 @@
+import Link from 'next/link';
 import { auth, signIn } from '../auth';
 import { countItems } from '../src/agent/countItems';
 import { Onboarding } from './components/Onboarding';
@@ -41,6 +42,9 @@ export default async function Home() {
             <span className="tabular">{itemCount.toLocaleString('fr-FR')}</span> contenus dans ta
             mémoire
             <SyncButton variant="quiet" />
+            <Link href="/eval" className="sync-quiet">
+              Trier pour l&apos;éval
+            </Link>
           </footer>
         </>
       ) : (

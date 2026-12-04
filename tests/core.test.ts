@@ -121,3 +121,38 @@ test('plainText retire le markdown sans toucher aux URL', async () => {
   assert.equal(plainText('## Résultats\nrien'), 'Résultats\nrien');
   assert.equal(plainText('texte simple'), 'texte simple');
 });
+
+test('toCsv puis parseCsv rend les mêmes cellules (« ; », guillemets, retours à la ligne)', async () => {
+  const { toCsv, parseCsv } = await import('../src/eval/csv');
+  const rows = [
+    ['url', 'requete'],
+    ['https://www.instagram.com/reel/AAA/', 'le "truc" sport; RPE 8'],
+    ['https://www.instagram.com/p/BBB/', 'ligne\nsur deux'],
+    ['https://www.instagram.com/reel/CCC/', ''],
+  ];
+  assert.deepEqual(parseCsv(toCsv(rows)), rows);
+});
+
+test('parseCsv accepte la virgule et ignore les lignes vides', async () => {
+  const { parseCsv } = await import('../src/eval/csv');
+  assert.deepEqual(parseCsv('url,requete\r\n\r\nhttps://x/,pâtes\r\n'), [
+    ['url', 'requete'],
+    ['https://x/', 'pâtes'],
+  ]);
+});
+
+test('splitFor est déterministe, ignore le slash final et produit les deux lots', async () => {
+  const { splitFor } = await import('../src/eval/split');
+  const url = 'https://www.instagram.com/reel/AAA/';
+  assert.equal(splitFor(url), splitFor(url.slice(0, -1)));
+  const lots = new Set(Array.from({ length: 30 }, (_, i) => splitFor(`https://www.instagram.com/reel/${i}/`)));
+  assert.deepEqual([...lots].sort(), ['dev', 'test']);
+});
+
+test('shortcode extrait le code des URL reel, reels et p', async () => {
+  const { shortcode } = await import('../src/eval/swipes');
+  assert.equal(shortcode('https://www.instagram.com/reel/DgdvhicT6uZ/'), 'DgdvhicT6uZ');
+  assert.equal(shortcode('https://www.instagram.com/p/DePj0IpgGh_/'), 'DePj0IpgGh_');
+  assert.equal(shortcode('https://www.instagram.com/reels/Ab-1/'), 'Ab-1');
+  assert.equal(shortcode('https://example.com/x'), null);
+});

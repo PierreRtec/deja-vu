@@ -48,6 +48,24 @@ CREATE TABLE IF NOT EXISTS eval_cases (
     REFERENCES items (user_id, url) ON DELETE CASCADE
 );
 
+-- Lot du cas (src/eval/split.ts) : on règle l'agent sur « dev », le recall@k
+-- publié se mesure sur « test ». Ajouté après coup, d'où l'ALTER.
+ALTER TABLE eval_cases
+  ADD COLUMN IF NOT EXISTS split text NOT NULL DEFAULT 'test' CHECK (split IN ('dev', 'test'));
+
+-- Tri de /eval : chaque item présenté reçoit « keep » (devient un cas, la
+-- requête va dans eval_cases) ou « skip » (pas intéressant). Sert à ne plus
+-- reproposer un item déjà trié.
+CREATE TABLE IF NOT EXISTS eval_swipes (
+  user_id integer NOT NULL,
+  url     text NOT NULL,
+  verdict text NOT NULL CHECK (verdict IN ('keep', 'skip')),
+  at      timestamptz NOT NULL DEFAULT now(),
+  PRIMARY KEY (user_id, url),
+  CONSTRAINT eval_swipes_item_fkey FOREIGN KEY (user_id, url)
+    REFERENCES items (user_id, url) ON DELETE CASCADE
+);
+
 -- Tables Auth.js (adapter @auth/neon-adapter). Schéma officiel de la doc Auth.js.
 -- accounts porte le refresh_token Google utilisé par le cron d'ingestion Drive.
 CREATE TABLE IF NOT EXISTS verification_token (

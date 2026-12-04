@@ -629,3 +629,152 @@ button,
     transition-duration: 0.01ms !important;
   }
 }
+
+/* --- Tri des cas d'éval (/eval) --- */
+.eval-shell {
+  padding-top: calc(env(safe-area-inset-top, 0px) + 1.2rem);
+}
+.eval-head h1 {
+  margin: 0.4rem 0 0.9rem;
+  font-size: 1.35rem;
+  letter-spacing: -0.01em;
+}
+.eval-back {
+  color: var(--text-2);
+  font-size: 0.9375rem;
+  text-decoration: none;
+}
+.eval {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+.eval-stats {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.4rem 1.1rem;
+  color: var(--text-2);
+  font-size: 0.9375rem;
+}
+.eval-stats b {
+  color: var(--text);
+}
+.eval-bar {
+  flex-basis: 100%;
+  height: 6px;
+  border-radius: 999px;
+  background: var(--surface-2);
+  overflow: hidden;
+}
+.eval-bar i {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+  transition: width 300ms var(--ease-out);
+}
+.eval-card {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+  padding: 0.75rem;
+  background: var(--surface);
+  border: 2px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+  transition: border-color 120ms var(--ease-out);
+}
+.eval-card[data-lean='keep'] {
+  border-color: #3fb96f;
+}
+.eval-card[data-lean='skip'] {
+  border-color: var(--danger);
+}
+.eval-meta {
+  display: flex;
+  justify-content: space-between;
+  gap: 0.5rem;
+  color: var(--text-2);
+  font-size: 0.875rem;
+}
+.eval-meta span:first-child {
+  color: var(--text);
+  font-weight: 600;
+}
+.eval-player {
+  width: 100%;
+  height: min(62vh, 620px);
+  border: 0;
+  border-radius: var(--radius-sm);
+  background: #fff;
+}
+.eval-open {
+  color: var(--text-2);
+  font-size: 0.875rem;
+  text-align: center;
+}
+.eval-handle {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 52px;
+  border-radius: var(--radius-sm);
+  background: var(--surface-2);
+  color: var(--text-3);
+  font-size: 0.875rem;
+  touch-action: none;
+  user-select: none;
+  cursor: grab;
+}
+.eval-actions {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.75rem;
+}
+.eval-actions button,
+.eval-undo {
+  min-height: 54px;
+  border-radius: var(--radius-sm);
+  font: inherit;
+  font-weight: 600;
+  font-size: 1rem;
+  cursor: pointer;
+  background: var(--surface);
+  color: var(--text);
+  border: 1.5px solid var(--border-strong);
+}
+.eval-no {
+  color: var(--danger) !important;
+  border-color: var(--danger) !important;
+}
+.eval-yes {
+  color: #3fb96f !important;
+  border-color: #3fb96f !important;
+}
+.eval-submit {
+  background: var(--accent) !important;
+  border-color: var(--accent) !important;
+  color: #fff !important;
+}
+.eval-actions button:disabled,
+.eval-undo:disabled {
+  opacity: 0.45;
+  cursor: default;
+}
+.eval-undo {
+  min-height: 44px;
+  font-weight: 500;
+  font-size: 0.9375rem;
+  color: var(--text-2);
+}
+.eval-form {
+  display: flex;
+  flex-direction: column;
+  gap: 0.6rem;
+}
+.eval-form label {
+  font-weight: 600;
+}
+.eval-done {
+  text-align: center;
+  padding: 3rem 1rem;
+}

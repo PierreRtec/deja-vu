@@ -5,6 +5,7 @@
 // --user = users.id. La cible DOIT déjà être dans SON historique (FK
 // (user_id, target_url) -> items) : sinon elle n'a pas été captée pour lui.
 import { neon } from '@neondatabase/serverless';
+import { splitFor } from '../src/eval/split.js';
 
 const argv = process.argv.slice(2);
 const take = (n: string) => {
@@ -26,10 +27,10 @@ if (!Number.isInteger(user) || !target || !query) {
 const sql = neon(process.env.DATABASE_URL!);
 try {
   const r = await sql.query(
-    'INSERT INTO eval_cases (user_id, query_text, target_url) VALUES ($1, $2, $3) RETURNING id',
-    [user, query, target],
+    'INSERT INTO eval_cases (user_id, query_text, target_url, split) VALUES ($1, $2, $3, $4) RETURNING id',
+    [user, query, target, splitFor(target)],
   );
-  console.log(`cas enregistré (id ${r[0]?.id}) pour ${user}`);
+  console.log(`cas enregistré (id ${r[0]?.id}, lot ${splitFor(target)}) pour ${user}`);
 } catch (e) {
   const msg = e instanceof Error ? e.message : String(e);
   if (/foreign key|eval_cases_target_fkey/i.test(msg)) {
