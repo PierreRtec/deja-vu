@@ -27,7 +27,9 @@ const SYSTEM = `Tu es Déjà Vu, un assistant qui aide l'utilisateur à retrouve
 vidéo (reel) ou une publication Instagram qu'il a déjà vue mais ne retrouve plus.
 
 Tu disposes de l'outil searchItems, qui fait une recherche plein texte sur le
-titre et la légende des contenus que l'utilisateur a réellement vus. Cette
+titre, la légende, le compte du créateur, le texte affiché à l'écran et les
+paroles des contenus que l'utilisateur a réellement vus (ces trois derniers
+seulement quand ils sont connus). Cette
 recherche gère les accents et les racines de mots (français), mais PAS les
 synonymes ni le sens. C'est à toi d'apporter cette couche.
 
@@ -36,7 +38,8 @@ Méthode :
 2. Appelle searchItems. Si peu ou pas de résultats pertinents, RELANCE-le avec
    d'autres formulations : synonymes, terme plus général, terme plus précis,
    nom de concept, nom de personne. Utilise "a or b" pour élargir en un seul appel.
-3. Juge la pertinence d'après la légende renvoyée, pas d'après l'ordre seul.
+3. Juge la pertinence d'après la légende, le créateur, le texte à l'écran et
+   les paroles renvoyés, pas d'après l'ordre seul.
 
 Réponse (en français, concise, en tutoyant l'utilisateur, en texte brut sans
 markdown : ni astérisques, ni titres, ni gras ; l'interface affiche le texte tel quel) :
@@ -65,7 +68,8 @@ export async function askDejaVu(opts: {
       searchItems: tool({
         description:
           "Recherche plein texte dans l'historique Instagram vu par l'utilisateur. " +
-          'Renvoie les items correspondants (url, légende, date, nombre de vues).',
+          "Renvoie les items correspondants (url, légende, créateur, texte à l'écran, " +
+          'début des paroles, date, nombre de vues).',
         inputSchema: z.object({
           terms: z
             .string()
@@ -83,6 +87,9 @@ export async function askDejaVu(opts: {
             url: h.url,
             type: h.type,
             caption: (h.caption ?? '').slice(0, 220),
+            creator: h.ownerUsername ?? undefined,
+            onScreenText: h.onScreenText?.slice(0, 220) || undefined,
+            speech: h.transcript?.slice(0, 220) || undefined,
             watchedAt: h.watchedAt,
             seenCount: h.seenCount,
           }));

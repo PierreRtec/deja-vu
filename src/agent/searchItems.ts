@@ -8,6 +8,9 @@ export interface SearchHit {
   type: 'reel' | 'post';
   title: string | null;
   caption: string | null;
+  ownerUsername: string | null;
+  onScreenText: string | null;
+  transcript: string | null;
   watchedAt: string | null;
   seenCount: number;
   rank: number;
@@ -31,6 +34,9 @@ export async function searchItems(
             type,
             title,
             caption,
+            owner_username                    AS "ownerUsername",
+            on_screen_text                    AS "onScreenText",
+            transcript,
             to_char(watched_at, 'YYYY-MM-DD') AS "watchedAt",
             seen_count                        AS "seenCount",
             ts_rank(search_vector, q)         AS rank

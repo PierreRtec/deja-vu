@@ -25,13 +25,30 @@ CREATE TABLE IF NOT EXISTS items (
   first_seen   timestamptz,
   last_seen    timestamptz,
   seen_count   int NOT NULL DEFAULT 1,
+  -- Enrichissement (scripts/loadEnrichment.ts) : absent de l'export Meta.
+  owner_username text,
+  on_screen_text text,
+  transcript     text,
+  enriched_at    timestamptz,
+  -- Poids : légende et créateur (A) > texte à l'écran (B) > paroles (C).
+  -- Une base créée avant l'enrichissement passe par scripts/migrateEnrichment.ts.
   search_vector tsvector GENERATED ALWAYS AS (
-    to_tsvector('fr_unaccent', coalesce(title, '') || ' ' || coalesce(caption, ''))
+    setweight(to_tsvector('fr_unaccent', coalesce(title, '') || ' ' || coalesce(caption, '')), 'A') ||
+    setweight(to_tsvector('fr_unaccent', coalesce(translate(owner_username, '._', '  '), '')), 'A') ||
+    setweight(to_tsvector('fr_unaccent', coalesce(on_screen_text, '')), 'B') ||
+    setweight(to_tsvector('fr_unaccent', coalesce(transcript, '')), 'C')
   ) STORED,
   PRIMARY KEY (user_id, url)
 );
 
 CREATE INDEX IF NOT EXISTS items_search_vector_idx ON items USING GIN (search_vector);
+
+-- Bases créées avant l'enrichissement : la recherche lit ces colonnes, elles
+-- doivent exister même avant scripts/migrateEnrichment.ts.
+ALTER TABLE items ADD COLUMN IF NOT EXISTS owner_username text;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS on_screen_text text;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS transcript text;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS enriched_at timestamptz;
 
 -- Cas d'éval recall@k (spec §9). (user_id, target_url) référence items : on ne
 -- peut enregistrer un cas que si la cible est réellement captée POUR CET
