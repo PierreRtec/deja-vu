@@ -13,20 +13,20 @@
     "vercel-build": "node --import tsx scripts/applySchema.ts && next build"
   },
   "dependencies": {
-    "@ai-sdk/anthropic": "^4.0.110",
+    "@ai-sdk/anthropic": "^4.0.119",
     "@auth/neon-adapter": "^1.11.3",
     "@neondatabase/serverless": "^1.2.2",
-    "ai": "^7.0.183",
-    "fflate": "^0.8.3",
-    "geist": "^1.9.2",
-    "next": "^16.4.6",
+    "ai": "^7.1.4",
+    "fflate": "^0.8.4",
+    "geist": "^1.10.0",
+    "next": "^16.5.1",
     "next-auth": "^5.0.0-beta.32",
     "react": "^19.3.1",
     "react-dom": "^19.3.1",
     "zod": "^4.6.7"
   },
   "devDependencies": {
-    "@types/node": "^26.6.11",
+    "@types/node": "^26.6.12",
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "tsx": "^4.23.15",
