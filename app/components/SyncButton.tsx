@@ -2,13 +2,14 @@
 
 import { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { reconnectGoogle } from '../actions';
 
 type State =
   | { kind: 'idle' }
   | { kind: 'loading' }
   | { kind: 'empty' }
   | { kind: 'done'; added: number; total: number }
-  | { kind: 'error'; message: string };
+  | { kind: 'error'; message: string; reconnect?: boolean };
 
 /** Ingestion à la demande : relit le Drive sans attendre le passage de la nuit. */
 export function SyncButton({ variant = 'primary' }: { variant?: 'primary' | 'quiet' }) {
@@ -17,9 +18,11 @@ export function SyncButton({ variant = 'primary' }: { variant?: 'primary' | 'qui
 
   async function sync() {
     setState({ kind: 'loading' });
+    let reconnect = false;
     try {
       const res = await fetch('/api/sync', { method: 'POST' });
       const data = await res.json().catch(() => null);
+      reconnect = data?.reconnect === true;
       if (!res.ok || !data) throw new Error(data?.error ?? 'Réponse inattendue du serveur.');
       if (data.status === 'no_file') {
         setState({ kind: 'empty' });
@@ -31,6 +34,7 @@ export function SyncButton({ variant = 'primary' }: { variant?: 'primary' | 'qui
     } catch (err) {
       setState({
         kind: 'error',
+        reconnect,
         message:
           err instanceof TypeError
             ? 'Connexion impossible. Vérifie ton réseau et réessaie.'
@@ -71,6 +75,13 @@ export function SyncButton({ variant = 'primary' }: { variant?: 'primary' | 'qui
             : `Déjà à jour : ${state.total.toLocaleString('fr-FR')} contenus dans ta mémoire.`)}
         {state.kind === 'error' && <span className="sync-err">{state.message}</span>}
       </p>
+      {state.kind === 'error' && state.reconnect && (
+        <form action={reconnectGoogle}>
+          <button type="submit" className="sync-btn">
+            Reconnecter mon Drive
+          </button>
+        </form>
+      )}
     </div>
   );
 }

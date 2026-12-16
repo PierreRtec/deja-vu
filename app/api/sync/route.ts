@@ -22,7 +22,7 @@ export async function POST() {
     // Refresh token révoqué : il faut se reconnecter (accès Drive retiré côté Google).
     if (/invalid_grant/.test(msg)) {
       return Response.json(
-        { error: "L'accès à ton Drive a expiré. Déconnecte-toi puis reconnecte-toi." },
+        { error: "L'accès à ton Drive a expiré.", reconnect: true },
         { status: 409 },
       );
     }

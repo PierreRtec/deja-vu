@@ -30,6 +30,24 @@ export const { handlers, auth, signIn, signOut } = NextAuth(() => {
         },
       }),
     ],
+    events: {
+      // Auth.js n'écrit les jetons qu'au premier lien du compte. Sans cette mise
+      // à jour, se reconnecter garderait le refresh_token mort en base.
+      async signIn({ account }) {
+        if (account?.provider !== 'google' || !account.refresh_token) return;
+        await pool.query(
+          `UPDATE accounts SET refresh_token = $1, access_token = $2, expires_at = $3, scope = $4
+           WHERE provider = 'google' AND "providerAccountId" = $5`,
+          [
+            account.refresh_token,
+            account.access_token ?? null,
+            account.expires_at ?? null,
+            account.scope ?? null,
+            account.providerAccountId,
+          ],
+        );
+      },
+    },
     callbacks: {
       // Stratégie base de données : l'id n'est pas dans la session par défaut.
       // On l'y met pour scoper chaque recherche à l'historique de son propriétaire.
