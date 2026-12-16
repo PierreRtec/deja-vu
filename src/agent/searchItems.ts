@@ -9,6 +9,7 @@ export interface SearchHit {
   title: string | null;
   caption: string | null;
   ownerUsername: string | null;
+  ownerName: string | null;
   onScreenText: string | null;
   transcript: string | null;
   watchedAt: string | null;
@@ -35,6 +36,7 @@ export async function searchItems(
             title,
             caption,
             owner_username                    AS "ownerUsername",
+            owner_name                        AS "ownerName",
             on_screen_text                    AS "onScreenText",
             transcript,
             to_char(watched_at, 'YYYY-MM-DD') AS "watchedAt",

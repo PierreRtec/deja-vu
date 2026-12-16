@@ -8,6 +8,8 @@ import { neon } from '@neondatabase/serverless';
 const sql = neon(process.env.DATABASE_URL!);
 
 await sql.query('ALTER TABLE items ADD COLUMN IF NOT EXISTS owner_username text');
+await sql.query('ALTER TABLE items ADD COLUMN IF NOT EXISTS owner_name text');
+await sql.query('ALTER TABLE items ADD COLUMN IF NOT EXISTS hashtags text');
 await sql.query('ALTER TABLE items ADD COLUMN IF NOT EXISTS on_screen_text text');
 await sql.query('ALTER TABLE items ADD COLUMN IF NOT EXISTS transcript text');
 await sql.query('ALTER TABLE items ADD COLUMN IF NOT EXISTS enriched_at timestamptz');
@@ -18,7 +20,8 @@ await sql.query('ALTER TABLE items DROP COLUMN IF EXISTS search_vector');
 await sql.query(
   `ALTER TABLE items ADD COLUMN search_vector tsvector GENERATED ALWAYS AS (
      setweight(to_tsvector('fr_unaccent', coalesce(title, '') || ' ' || coalesce(caption, '')), 'A') ||
-     setweight(to_tsvector('fr_unaccent', coalesce(translate(owner_username, '._', '  '), '')), 'A') ||
+     setweight(to_tsvector('fr_unaccent', coalesce(translate(owner_username, '._', '  '), '') || ' ' || coalesce(owner_username, '')), 'A') ||
+     setweight(to_tsvector('fr_unaccent', coalesce(owner_name, '') || ' ' || coalesce(hashtags, '')), 'A') ||
      setweight(to_tsvector('fr_unaccent', coalesce(on_screen_text, '')), 'B') ||
      setweight(to_tsvector('fr_unaccent', coalesce(transcript, '')), 'C')
    ) STORED`,

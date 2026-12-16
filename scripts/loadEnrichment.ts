@@ -63,7 +63,7 @@ for (const r of rows) {
     continue;
   }
   await sql.query(
-    `UPDATE items SET owner_username = $3, on_screen_text = $4, transcript = $5, enriched_at = now()
+    `UPDATE items SET owner_username = COALESCE($3, owner_username), on_screen_text = $4, transcript = $5, enriched_at = now()
       WHERE user_id = $1 AND url = $2`,
     [user, url, owner, onScreen, transcript],
   );

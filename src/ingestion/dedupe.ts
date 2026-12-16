@@ -22,6 +22,9 @@ export function dedupeByUrl(items: Item[]): DedupedItem[] {
     }
     cur.title ??= it.title;
     cur.caption ??= it.caption;
+    cur.ownerUsername ??= it.ownerUsername;
+    cur.ownerName ??= it.ownerName;
+    cur.hashtags ??= it.hashtags;
   }
   return [...map.values()];
 }

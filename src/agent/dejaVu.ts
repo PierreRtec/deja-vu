@@ -88,6 +88,7 @@ export async function askDejaVu(opts: {
             type: h.type,
             caption: (h.caption ?? '').slice(0, 220),
             creator: h.ownerUsername ?? undefined,
+            creatorName: h.ownerName ?? undefined,
             onScreenText: h.onScreenText?.slice(0, 220) || undefined,
             speech: h.transcript?.slice(0, 220) || undefined,
             watchedAt: h.watchedAt,

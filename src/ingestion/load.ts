@@ -9,13 +9,16 @@ const BATCH_SIZE = 100;
 // search_vector (colonne générée) n'est jamais touchée.
 // Chaque item appartient à un utilisateur : PK (user_id, url).
 const UPSERT = `
-INSERT INTO items (user_id, url, type, watched_at, title, caption, first_seen, last_seen, seen_count)
-SELECT $9::int, * FROM unnest($1::text[], $2::text[], $3::timestamptz[], $4::text[], $5::text[], $6::timestamptz[], $7::timestamptz[], $8::int[])
+INSERT INTO items (user_id, url, type, watched_at, title, caption, first_seen, last_seen, seen_count, owner_username, owner_name, hashtags)
+SELECT $12::int, * FROM unnest($1::text[], $2::text[], $3::timestamptz[], $4::text[], $5::text[], $6::timestamptz[], $7::timestamptz[], $8::int[], $9::text[], $10::text[], $11::text[])
 ON CONFLICT (user_id, url) DO UPDATE SET
   type = EXCLUDED.type,
   watched_at = EXCLUDED.watched_at,
   title = COALESCE(EXCLUDED.title, items.title),
   caption = COALESCE(EXCLUDED.caption, items.caption),
+  owner_username = COALESCE(EXCLUDED.owner_username, items.owner_username),
+  owner_name = COALESCE(EXCLUDED.owner_name, items.owner_name),
+  hashtags = COALESCE(EXCLUDED.hashtags, items.hashtags),
   first_seen = LEAST(items.first_seen, EXCLUDED.first_seen),
   last_seen = GREATEST(items.last_seen, EXCLUDED.last_seen),
   seen_count = GREATEST(items.seen_count, EXCLUDED.seen_count)`;
@@ -39,6 +42,9 @@ export async function upsertItems(
       b.map((x) => x.firstSeen.toISOString()),
       b.map((x) => x.lastSeen.toISOString()),
       b.map((x) => x.seenCount),
+      b.map((x) => x.ownerUsername ?? null),
+      b.map((x) => x.ownerName ?? null),
+      b.map((x) => x.hashtags ?? null),
       userId,
     ]);
   }

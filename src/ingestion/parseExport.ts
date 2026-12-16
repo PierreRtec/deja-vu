@@ -9,6 +9,10 @@ export interface Item {
   watchedAt: Date;
   title?: string;
   caption?: string;
+  /** Créateur : nom de profil (@) et nom affiché. */
+  ownerUsername?: string;
+  ownerName?: string;
+  hashtags?: string;
 }
 
 interface LabelValue {
@@ -57,11 +61,34 @@ function clean(v: unknown): string | undefined {
   return t === '' ? undefined : t;
 }
 
+/** Valeurs portant ce libellé dans un bloc imbriqué de Meta (`dict` dans `dict`). */
+function nested(node: unknown, label: string): string[] {
+  if (Array.isArray(node)) return node.flatMap((n) => nested(n, label));
+  if (!node || typeof node !== 'object') return [];
+  const { label: l, value, dict } = node as { label?: unknown; value?: unknown; dict?: unknown };
+  const own = typeof l === 'string' && fixMojibake(l) === label ? clean(value) : undefined;
+  return [...(own ? [own] : []), ...nested(dict, label)];
+}
+
 function mapEntry(raw: RawEntry, type: ItemType): Item | null {
   const labels = Array.isArray(raw.label_values) ? (raw.label_values as LabelValue[]) : [];
   let url: string | undefined;
   let title: string | undefined;
   let caption: string | undefined;
+  let ownerUsername: string | undefined;
+  let ownerName: string | undefined;
+  let hashtags: string | undefined;
+  // Les blocs imbriqués ont un `title` à la place du `label`.
+  for (const block of labels as { title?: unknown; dict?: unknown }[]) {
+    if (!block || typeof block.title !== 'string') continue;
+    const title_ = fixMojibake(block.title);
+    if (title_ === 'Propriétaire') {
+      ownerUsername = nested(block.dict, 'Nom de profil')[0];
+      ownerName = nested(block.dict, 'Nom')[0];
+    } else if (title_ === 'Hashtags') {
+      hashtags = nested(block.dict, 'Nom').join(' ') || undefined;
+    }
+  }
   for (const lv of labels) {
     if (!lv || typeof lv.label !== 'string') continue;
     const label = fixMojibake(lv.label);
@@ -72,7 +99,16 @@ function mapEntry(raw: RawEntry, type: ItemType): Item | null {
   if (!url) return null;
   const ts = typeof raw.timestamp === 'number' ? raw.timestamp : Number(raw.timestamp);
   if (!Number.isFinite(ts)) return null;
-  return { url, type, watchedAt: new Date(ts * 1000), title, caption };
+  return {
+    url,
+    type,
+    watchedAt: new Date(ts * 1000),
+    title,
+    caption,
+    ownerUsername,
+    ownerName,
+    hashtags,
+  };
 }
 
 export function parseExport(zipPath: string): Item[] {

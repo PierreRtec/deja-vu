@@ -27,6 +27,8 @@ CREATE TABLE IF NOT EXISTS items (
   seen_count   int NOT NULL DEFAULT 1,
   -- Enrichissement (scripts/loadEnrichment.ts) : absent de l'export Meta.
   owner_username text,
+  owner_name     text,
+  hashtags       text,
   on_screen_text text,
   transcript     text,
   enriched_at    timestamptz,
@@ -34,7 +36,8 @@ CREATE TABLE IF NOT EXISTS items (
   -- Une base créée avant l'enrichissement passe par scripts/migrateEnrichment.ts.
   search_vector tsvector GENERATED ALWAYS AS (
     setweight(to_tsvector('fr_unaccent', coalesce(title, '') || ' ' || coalesce(caption, '')), 'A') ||
-    setweight(to_tsvector('fr_unaccent', coalesce(translate(owner_username, '._', '  '), '')), 'A') ||
+    setweight(to_tsvector('fr_unaccent', coalesce(translate(owner_username, '._', '  '), '') || ' ' || coalesce(owner_username, '')), 'A') ||
+    setweight(to_tsvector('fr_unaccent', coalesce(owner_name, '') || ' ' || coalesce(hashtags, '')), 'A') ||
     setweight(to_tsvector('fr_unaccent', coalesce(on_screen_text, '')), 'B') ||
     setweight(to_tsvector('fr_unaccent', coalesce(transcript, '')), 'C')
   ) STORED,
@@ -46,6 +49,8 @@ CREATE INDEX IF NOT EXISTS items_search_vector_idx ON items USING GIN (search_ve
 -- Bases créées avant l'enrichissement : la recherche lit ces colonnes, elles
 -- doivent exister même avant scripts/migrateEnrichment.ts.
 ALTER TABLE items ADD COLUMN IF NOT EXISTS owner_username text;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS owner_name text;
+ALTER TABLE items ADD COLUMN IF NOT EXISTS hashtags text;
 ALTER TABLE items ADD COLUMN IF NOT EXISTS on_screen_text text;
 ALTER TABLE items ADD COLUMN IF NOT EXISTS transcript text;
 ALTER TABLE items ADD COLUMN IF NOT EXISTS enriched_at timestamptz;

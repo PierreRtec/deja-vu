@@ -31,6 +31,21 @@ test('parseJsonEntries lit URL, date, titre et légende', () => {
   assert.equal(item?.watchedAt.toISOString(), new Date(1_764_000_000 * 1000).toISOString());
 });
 
+test('parseJsonEntries lit le créateur et les hashtags des blocs imbriqués', () => {
+  const raw = entry('https://www.instagram.com/reel/C/', 1) as { label_values: unknown[] };
+  raw.label_values.push(
+    {
+      title: 'PropriÃ©taire',
+      dict: [{ title: '', dict: [{ label: 'Nom', value: 'Jeanne Test' }, { label: 'Nom de profil', value: 'jeanne.test' }] }],
+    },
+    { title: 'Hashtags', dict: [{ dict: [{ label: 'Nom', value: 'marketing' }] }, { dict: [{ label: 'Nom', value: 'video' }] }] },
+  );
+  const [item] = parseJsonEntries(JSON.stringify([raw]), 'reel');
+  assert.equal(item?.ownerName, 'Jeanne Test');
+  assert.equal(item?.ownerUsername, 'jeanne.test');
+  assert.equal(item?.hashtags, 'marketing video');
+});
+
 test('parseJsonEntries ignore les entrées sans URL ou sans date, et le JSON invalide', () => {
   const json = JSON.stringify([
     { timestamp: 1, label_values: [{ label: 'Titre', value: 'sans url' }] },
