@@ -25,10 +25,12 @@ Instagram ne conserve l'historique de visionnage que **6 jours** : le passé est
 
 1. **Connexion avec Google** (lecture seule de ton Drive).
 2. **Programmation de l'export quotidien d'Instagram** vers ton Drive. Un écran guidé montre les six étapes du parcours Meta, avec de vraies captures. Environ 3 minutes, une seule fois.
-3. **Chaque nuit**, Déjà Vu lit le dernier export de ton Drive et ajoute à ton historique privé les reels et posts que tu as vus. Un bouton « vérifier mon Drive » le fait à la demande.
+3. **Chaque nuit**, et à l'ouverture de l'app, Déjà Vu lit le dernier export de ton Drive et ajoute à ton historique privé les reels et posts que tu as vus. Un bouton « vérifier mon Drive » le fait à la demande.
 4. **Tu demandes avec tes mots.** Un agent (Claude) reformule ta requête, cherche plusieurs fois dans ton historique si besoin, et répond avec les reels correspondants et leurs liens. Il n'invente jamais de lien.
+5. **Tu cherches une personne ?** Décris-la (« le gars qui parle de vrai marketing ») ou donne un nom. Si le compte n'est pas dans ton historique, l'agent vérifie s'il existe sur Instagram et te le dit.
+6. **Un reel manque ?** L'export de Meta a des trous. Partage le reel depuis Instagram vers Déjà Vu (app installée, Android), ou colle son lien dans la recherche.
 
-La capture repose sur le mécanisme officiel de portabilité de Meta (« Exporter vos informations »), pas sur du scraping. Détails, alternatives et compromis : [docs/architecture.md](docs/architecture.md).
+La capture repose sur le mécanisme officiel de portabilité de Meta (« Exporter vos informations »), pas sur du scraping. Les reels ajoutés à la main et les comptes cherchés par leur nom sont lus sur les pages d'intégration publiques d'Instagram. Détails, alternatives et compromis : [docs/architecture.md](docs/architecture.md).
 
 ## Héberger ta propre instance
 
@@ -53,7 +55,7 @@ Ton historique reste dans ta base, sur ton compte Vercel. Le bouton crée une ba
 | Application | Next.js (App Router), PWA installable, déployée sur Vercel |
 | Auth | Auth.js v5 avec Google, sessions en base |
 | Données et recherche | Neon Postgres, `tsvector` avec une configuration `fr_unaccent` |
-| Agent | Claude via le Vercel AI SDK, un seul outil, 6 étapes au plus |
+| Agent | Claude via le Vercel AI SDK, trois outils, 8 étapes au plus, secours OpenRouter facultatif |
 | Ingestion | Vercel Cron, quotidien, idempotent |
 
 ## Développer en local

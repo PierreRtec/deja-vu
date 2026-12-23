@@ -55,6 +55,22 @@ ALTER TABLE items ADD COLUMN IF NOT EXISTS on_screen_text text;
 ALTER TABLE items ADD COLUMN IF NOT EXISTS transcript text;
 ALTER TABLE items ADD COLUMN IF NOT EXISTS enriched_at timestamptz;
 
+-- Fiche d'un créateur vu par l'utilisateur (src/agent/creators.ts).
+CREATE TABLE IF NOT EXISTS creator_profiles (
+  user_id     integer NOT NULL,
+  username    text NOT NULL,
+  name        text,
+  summary     text,
+  keywords    text,
+  items_count int NOT NULL,
+  updated_at  timestamptz NOT NULL DEFAULT now(),
+  search_vector tsvector GENERATED ALWAYS AS (
+    setweight(to_tsvector('fr_unaccent', coalesce(translate(username, '._', '  '), '') || ' ' || username || ' ' || coalesce(name, '')), 'A') ||
+    setweight(to_tsvector('fr_unaccent', coalesce(summary, '') || ' ' || coalesce(keywords, '')), 'B')
+  ) STORED,
+  PRIMARY KEY (user_id, username)
+);
+
 -- Cas d'éval recall@k (spec §9). (user_id, target_url) référence items : on ne
 -- peut enregistrer un cas que si la cible est réellement captée POUR CET
 -- utilisateur (intégrité du KPI).

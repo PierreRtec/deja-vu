@@ -22,7 +22,11 @@ flowchart LR
     ING -- "reads latest JSON" --> DRIVE
     ING -- "idempotent upsert<br/>per user" --> DB[(Neon Postgres<br/>full-text fr_unaccent)]
     U -- "4. vague query" --> AGENT[Agent<br/>Claude + AI SDK]
-    AGENT -- "searchItems tool<br/>(scoped to user_id)" --> DB
+    AGENT -- "searchItems, searchAccounts<br/>(scoped to user_id)" --> DB
+    AGENT -- "lookupInstagram<br/>(name not in history)" --> EMBED[Instagram<br/>public embed pages]
+    U -- "shares or pastes a reel" --> ADD[addShared]
+    ADD -- "creator, caption" --> EMBED
+    ADD --> DB
     AGENT -- "ranked reels with links" --> U
 ```
 
@@ -31,7 +35,7 @@ flowchart LR
 | App and hosting | Next.js (App Router), installable PWA, Vercel |
 | Auth | Auth.js v5, Google provider, database sessions in Neon |
 | Storage and search | Neon Postgres, `tsvector` with a custom `fr_unaccent` configuration, GIN index |
-| Agent | Claude through the Vercel AI SDK, one tool, at most 6 steps |
+| Agent | Claude through the Vercel AI SDK, three tools, at most 8 steps |
 | Ingestion | Vercel Cron (daily) and an on-demand endpoint |
 | Evaluation | Deterministic `recall@k` harness with an injected retriever |
 
@@ -39,7 +43,9 @@ flowchart LR
 
 ```
 items        (user_id, url) PK, type, watched_at, title, caption,
-             first_seen, last_seen, seen_count, search_vector (generated)
+             first_seen, last_seen, seen_count, owner_username, owner_name,
+             hashtags, on_screen_text, transcript, search_vector (generated)
+creator_profiles (user_id, username) PK, name, summary, keywords, items_count
 eval_cases   id, user_id, query_text, target_url, found_rank
              FK (user_id, target_url) -> items (user_id, url)
 ask_usage    id, user_id, at                      -- cost guard
@@ -73,11 +79,11 @@ The search uses a custom text-search configuration, `fr_unaccent`: accents are s
 
 Embeddings stay on the table **if** the measured `recall@k` says full-text is the bottleneck. The decision is driven by the metric, not by fashion.
 
-### 4.3 A single-tool agent with the AI SDK, not an agent framework
+### 4.3 A small agent with the AI SDK, not an agent framework
 
-The agent is `generateText` with one tool (`searchItems`) and a cap of 6 steps (about 5 searches and a final answer). The system prompt asks it to reformulate when results are poor, to judge relevance from the caption, and to **never invent a URL**: every link it returns comes from the tool.
+The agent is `generateText` with three tools (`searchItems`, `searchAccounts`, `lookupInstagram`) and a cap of 8 steps. The system prompt asks it to reformulate when results are poor, to judge relevance from the caption, and to **never invent a URL**: every link it returns comes from a tool.
 
-A durable-agent framework was evaluated and rejected for this scope: it would impose a separate service and a monorepo layout, for an agent that has one tool and no long-running state.
+A durable-agent framework was evaluated and rejected for this scope: it would impose a separate service and a monorepo layout, for an agent that has three tools and no long-running state.
 
 ### 4.4 PWA, not a native app
 
@@ -90,6 +96,24 @@ The daily cron runs while nobody is signed in. It needs the user's Google `refre
 ### 4.6 Idempotent ingestion that survives missed runs
 
 Vercel Cron has no automatic retry. Each run re-reads the **last three** daily transfers, de-duplicates by URL, and upserts with `first_seen = LEAST`, `last_seen = GREATEST`, `seen_count = GREATEST`. Replaying the same files changes nothing, and a missed run is caught up by the next one, as long as the gap stays within Instagram's retention.
+
+### 4.7 Manual add and public embed pages, to fill the gaps of the export
+
+Observed on 23/12/2026: a creator the user remembered watching was in none of the 34 export files on the Drive, although the files overlap, agree with each other, and were all loaded in the database. The sync was correct; the source did not contain the reel. **Why Meta left it out is not known.** No amount of search tuning finds an item that was never captured, so the product needed a second way in.
+
+| Option | Verdict |
+|---|---|
+| Unofficial Instagram API or a signed-in session | Rejected, as in 4.1. |
+| Paid scraping service | Rejected: recurring cost for a rare need. |
+| **The user shares the reel, and the app reads its public embed page** | **Chosen.** One reel at a time, on the user's action, with no cookie or key. The embed page is what Instagram serves for showing a reel on another site. |
+
+The same page exists for profiles. `lookupInstagram` uses it when the user gives a name that is not in the history: the model proposes up to 8 likely handles, and the app keeps the ones that exist. The answer must say that the account is outside the history.
+
+This source is not guaranteed: Meta can change or block these pages. Every reader returns `null` on failure, and a shared reel is then saved with its link only, with a message that says so. It cannot find a person from a description alone: that works only for creators already in the history.
+
+### 4.8 Creator profile cards
+
+Captions rarely say what a creator is like. A small model writes one card per creator (themes, tone, synonyms) from the captured content, and `searchAccounts` ranks accounts on the card plus their three best items. A card is recomputed only when the creator has new items, which bounds the cost.
 
 ## 5. Security and privacy model
 
@@ -104,6 +128,9 @@ Viewing history is intimate data. The rules below are enforced in code, not left
 | Cost abuse of the LLM endpoint | Queries are capped at 500 characters and each user at `ASK_DAILY_LIMIT` calls (default 100) over a rolling 24 hours, enforced by an atomic conditional insert. |
 | Over-broad Google access | `drive.readonly` only. The app never writes to the Drive and stores only URL, title, caption and dates. |
 | Secrets in responses or logs | No route or log ever prints an environment variable. Diagnostics expose counters or error classes only. |
+| A hostile link adding items to someone's memory | `/partage` saves by itself only when the browser reports a direct launch (`Sec-Fetch-Site: none`); from another site, the user must press the button. |
+| Server-side requests to arbitrary addresses | The app fetches `www.instagram.com` only, with a URL rebuilt from a validated shortcode or handle. |
+| Instructions hidden in captions | The agent is told to treat captions as data; its tools only read. |
 | Personal data in the repository | The full git history was scanned for keys, connection strings, emails and account names. Onboarding screenshots are anonymised. |
 
 ## 6. Evaluation
@@ -129,5 +156,6 @@ Recorded on purpose: each one changed a rule.
 
 - **History starts at install.** Instagram's 6-day retention makes older views unrecoverable.
 - **Google test mode.** `drive.readonly` is a restricted scope: until Google verifies the app (a security review), only declared test users (up to 100) can sign in.
-- **Creator and hashtags are not indexed yet.** The export does carry them (an earlier version of this document wrongly said otherwise): the creator on every entry, hashtags on about 40 % of them. Déjà Vu does not search on them yet; the parser in [`instagram-watch-history`](https://github.com/PierreRtec/instagram-watch-history) already extracts both.
+- **Meta's export has gaps.** Some transfers contain only one of the two files, and some watched content never appears. Sharing the reel by hand is the workaround (4.7).
+- **The share menu needs an installed app on Android.** iOS has no Web Share Target: paste the link instead.
 - **Small evaluation set.** Early numbers come from few users; generalisation must be checked as more people use it.

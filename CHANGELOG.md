@@ -1,5 +1,15 @@
 # Changelog
 
+## 1.2.0 (2026-12-23)
+
+- Add a reel by hand: share it from Instagram to the installed app (Web Share Target), or paste its link in the search box. Fills the gaps of Meta's export.
+- Account search: one profile card per creator (themes, tone, keywords), so a person can be found by description. Cards are refreshed after each sync and by the nightly cron.
+- Accounts outside the history: when a name is not in the history, the agent checks likely handles on Instagram's public embed pages and says clearly that the account comes from outside.
+- Creator and hashtags from the Meta export are now stored and searched.
+- Sync runs by itself when the app is opened, at most once an hour. An expired Drive access shows a "reconnect" button.
+- Optional OpenRouter fallback when the Anthropic API refuses a call (`OPENROUTER_API_KEY`).
+- Fix: the manifest icons did not exist (404), which prevented a real install on Android. **Remove and reinstall the app** to get the share menu entry.
+
 ## 1.1.0 (2026-11-30)
 
 - Self-hosting: a "Deploy with Vercel" button that provisions a Neon database, and a step-by-step guide (docs/self-hosting.md).

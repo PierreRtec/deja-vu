@@ -25,10 +25,12 @@ Instagram keeps your viewing history for **only 6 days**, so the past cannot be 
 
 1. **Sign in with Google** (read-only access to your Drive).
 2. **Schedule Instagram's daily export** to your Drive. A guided screen shows the six steps of Meta's flow, with real screenshots. It takes about 3 minutes, once.
-3. **Every night**, Déjà Vu reads the latest export from your Drive and adds the reels and posts you watched to your private history. A "check my Drive" button does it on demand.
+3. **Every night**, and when you open the app, Déjà Vu reads the latest export from your Drive and adds the reels and posts you watched to your private history. A "check my Drive" button does it on demand.
 4. **Ask in plain words.** An agent (Claude) rewrites your query, searches your history several times if needed, and answers with the matching reels and their links. It never invents a link.
+5. **Looking for a person?** Describe them ("the guy who talks about honest marketing"), or give a name. If the account is not in your history, the agent checks whether it exists on Instagram and says so.
+6. **A reel is missing?** Meta's export has gaps. Share the reel from Instagram to Déjà Vu (installed app, Android), or paste its link in the search box.
 
-The capture relies on Meta's official portability feature ("Export your information"), not on scraping. Details, alternatives and trade-offs are in [docs/architecture.md](docs/architecture.md).
+The capture relies on Meta's official portability feature ("Export your information"), not on scraping. Reels you add by hand, and accounts looked up by name, are read from Instagram's public embed pages. Details, alternatives and trade-offs are in [docs/architecture.md](docs/architecture.md).
 
 ## Run your own instance
 
@@ -53,7 +55,7 @@ Your history stays in your database, on your Vercel account. The button below cr
 | App | Next.js (App Router), installable PWA, deployed on Vercel |
 | Auth | Auth.js v5 with Google, database sessions |
 | Data and search | Neon Postgres, `tsvector` with a custom `fr_unaccent` configuration |
-| Agent | Claude through the Vercel AI SDK, one tool, at most 6 steps |
+| Agent | Claude through the Vercel AI SDK, three tools, at most 8 steps, optional OpenRouter fallback |
 | Ingestion | Vercel Cron, daily, idempotent |
 
 ## Develop locally
@@ -98,7 +100,8 @@ Scores will be published in this repository, including weak ones, once there are
 app/              UI (sign-in, onboarding, search) and API routes
 src/ingestion/    export parsing, de-duplication, per-user upsert, Drive ingestion
 src/drive/        minimal Google Drive REST client
-src/agent/        full-text search tool, the agent, usage cap
+src/agent/        search tools, creator profile cards, the agent, usage cap
+src/instagram/    public embed pages: shared reels and account lookup
 src/eval/         recall@k harness and retrievers
 db/schema.sql     Postgres schema (fresh install)
 scripts/          migrations and command-line tools

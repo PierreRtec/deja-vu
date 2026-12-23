@@ -45,7 +45,7 @@ The button:
 | `AUTH_GOOGLE_SECRET` | Google OAuth client secret |
 | `CRON_SECRET` | The second secret from step 2 |
 
-Optional: `ASK_DAILY_LIMIT` caps agent calls per user over 24 hours (default 100).
+Optional: `ASK_DAILY_LIMIT` caps agent calls per user over 24 hours (default 100). `OPENROUTER_API_KEY` is a fallback used only when the Anthropic API refuses a call (spending limit, overload).
 
 ## 4. Add your app's URL to Google
 

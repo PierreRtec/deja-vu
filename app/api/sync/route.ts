@@ -1,5 +1,8 @@
+import { after } from 'next/server';
+import { neon } from '@neondatabase/serverless';
 import { currentUserId } from '../../../auth';
 import { countItems } from '../../../src/agent/countItems';
+import { refreshProfiles } from '../../../src/agent/creators';
 import { ingestForUser } from '../../../src/ingestion/ingestFromDrive';
 
 // Bouton « Vérifier mon Drive » : ingestion à la demande, sans attendre le cron.
@@ -16,6 +19,14 @@ export async function POST() {
     const before = await countItems(userId);
     const r = await ingestForUser(process.env.DATABASE_URL!, userId);
     const total = await countItems(userId);
+    // Fiches des nouveaux créateurs, après la réponse ; le cron de nuit fait le reste.
+    after(async () => {
+      try {
+        await refreshProfiles(neon(process.env.DATABASE_URL!), userId, 20);
+      } catch {
+        console.error('mise à jour des fiches a échoué');
+      }
+    });
     return Response.json({ status: r.status, added: total - before, total });
   } catch (e) {
     const msg = e instanceof Error ? e.message : '';

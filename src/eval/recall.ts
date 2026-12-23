@@ -34,19 +34,25 @@ export async function evalRecall(
   cases: EvalCase[],
   retrieve: Retriever,
   ks: number[] = [1, 3, 5, 10],
+  concurrency = 1,
 ): Promise<EvalOutcome> {
   const maxK = Math.max(...ks);
-  const results: CaseResult[] = [];
-  for (const c of cases) {
-    const urls = await retrieve(c.queryText, maxK);
-    const idx = urls.indexOf(c.targetUrl);
-    results.push({
-      id: c.id,
-      queryText: c.queryText,
-      targetUrl: c.targetUrl,
-      rank: idx === -1 ? null : idx + 1,
-    });
+  const results: CaseResult[] = new Array(cases.length);
+  let next = 0;
+  async function worker() {
+    while (next < cases.length) {
+      const i = next++;
+      const c = cases[i]!;
+      const idx = (await retrieve(c.queryText, maxK)).indexOf(c.targetUrl);
+      results[i] = {
+        id: c.id,
+        queryText: c.queryText,
+        targetUrl: c.targetUrl,
+        rank: idx === -1 ? null : idx + 1,
+      };
+    }
   }
+  await Promise.all(Array.from({ length: concurrency }, worker));
   const reports = ks.map((k) => {
     const hits = results.filter((r) => r.rank !== null && r.rank <= k).length;
     return { k, hits, total: cases.length, recall: cases.length ? hits / cases.length : 0 };

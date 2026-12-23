@@ -1,8 +1,11 @@
 'use client';
 
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useRouter } from 'next/navigation';
 import { reconnectGoogle } from '../actions';
+
+const AUTO_SYNC_KEY = 'dejavu:last-sync';
+const AUTO_SYNC_EVERY = 60 * 60 * 1000;
 
 type State =
   | { kind: 'idle' }
@@ -44,6 +47,21 @@ export function SyncButton({ variant = 'primary' }: { variant?: 'primary' | 'qui
       });
     }
   }
+
+  // Synchro à l'ouverture et au retour sur la PWA, une fois par heure au plus.
+  useEffect(() => {
+    if (variant !== 'quiet') return;
+    function auto() {
+      if (document.visibilityState !== 'visible') return;
+      if (Date.now() - Number(localStorage.getItem(AUTO_SYNC_KEY)) < AUTO_SYNC_EVERY) return;
+      localStorage.setItem(AUTO_SYNC_KEY, String(Date.now()));
+      void sync();
+    }
+    auto();
+    document.addEventListener('visibilitychange', auto);
+    return () => document.removeEventListener('visibilitychange', auto);
+    // sync ne dépend que de setState et router, stables d'un rendu à l'autre.
+  }, [variant]);
 
   const loading = state.kind === 'loading';
 

@@ -52,7 +52,7 @@ if (cases.length === 0) {
 
 const ks = [1, 3, 5, 10];
 const retriever = useAgent ? agentRetriever(user, model) : rawRetriever(sql, user);
-const { results, reports } = await evalRecall(cases, retriever, ks);
+const { results, reports } = await evalRecall(cases, retriever, ks, useAgent ? 5 : 1);
 
 console.log(`retriever : ${useAgent ? `agent (${model})` : 'full-text nu (baseline)'}`);
 console.log(`lot       : ${split}`);

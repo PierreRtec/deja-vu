@@ -4,6 +4,7 @@ import { test } from 'node:test';
 import assert from 'node:assert/strict';
 import { parseJsonEntries } from '../src/ingestion/parseExport';
 import { dedupeByUrl } from '../src/ingestion/dedupe';
+import { openRouterId } from '../src/agent/model';
 import { evalRecall } from '../src/eval/recall';
 import { normalizeUrl } from '../src/eval/retrievers';
 
@@ -170,4 +171,58 @@ test('shortcode extrait le code des URL reel, reels et p', async () => {
   assert.equal(shortcode('https://www.instagram.com/p/DePj0IpgGh_/'), 'DePj0IpgGh_');
   assert.equal(shortcode('https://www.instagram.com/reels/Ab-1/'), 'Ab-1');
   assert.equal(shortcode('https://example.com/x'), null);
+});
+
+test('openRouterId traduit les identifiants Anthropic', () => {
+  assert.equal(openRouterId('claude-sonnet-5-5'), 'anthropic/claude-sonnet-5.5');
+  assert.equal(openRouterId('claude-haiku-5-5'), 'anthropic/claude-haiku-5.5');
+});
+
+test('findMediaLink normalise les liens partagés et ignore le reste', async () => {
+  const { findMediaLink } = await import('../src/instagram/publicPage');
+  const reel = 'https://www.instagram.com/reel/Ab_-123/';
+  assert.equal(findMediaLink('Regarde ! https://www.instagram.com/reel/Ab_-123/?igsh=xyz')?.url, reel);
+  assert.equal(findMediaLink('https://instagram.com/reels/Ab_-123')?.url, reel);
+  assert.equal(findMediaLink('https://www.instagram.com/jeanne.test/reel/Ab_-123/')?.url, reel);
+  assert.deepEqual(findMediaLink('https://www.instagram.com/p/Ab_-123/'), {
+    url: 'https://www.instagram.com/p/Ab_-123/',
+    shortcode: 'Ab_-123',
+    type: 'post',
+  });
+  assert.equal(findMediaLink('https://www.instagram.com/jeanne.test/'), null);
+  assert.equal(findMediaLink('https://evil.example/reel/Ab_-123/'), null);
+  assert.equal(findMediaLink('https://instagram.com.evil.example/reel/Ab_-123/'), null);
+});
+
+test('parseMediaEmbed lit le créateur et la légende', async () => {
+  const { parseMediaEmbed } = await import('../src/instagram/publicPage');
+  const html =
+    '<div class="Caption"><a class="CaptionUsername" href="x">jeanne.test</a><br /><br />Le vrai marketing<br />' +
+    '&amp; <a href="y">#video</a> d&#039;été<div class="CaptionComments">';
+  assert.deepEqual(parseMediaEmbed(html), {
+    ownerUsername: 'jeanne.test',
+    caption: "Le vrai marketing\n& #video d'été",
+  });
+  assert.equal(parseMediaEmbed('<html>connexion</html>'), null);
+});
+
+test('parseProfileEmbed lit le compte et ses contenus récents', async () => {
+  const { parseProfileEmbed } = await import('../src/instagram/publicPage');
+  const context = {
+    username: 'jeanne.test',
+    full_name: 'Jeanne "J" Test',
+    followers_count: 12,
+    graphql_media: [
+      { shortcode_media: { shortcode: 'AAAAA', is_video: true, edge_media_to_caption: { edges: [{ node: { text: 'été' } }] } } },
+    ],
+  };
+  const html = `[{"x":1,"contextJSON":${JSON.stringify(JSON.stringify({ context }))}}]`;
+  assert.deepEqual(parseProfileEmbed(html), {
+    username: 'jeanne.test',
+    name: 'Jeanne "J" Test',
+    followers: 12,
+    url: 'https://www.instagram.com/jeanne.test/',
+    recent: [{ url: 'https://www.instagram.com/reel/AAAAA/', caption: 'été' }],
+  });
+  assert.equal(parseProfileEmbed('<html></html>'), null);
 });

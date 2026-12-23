@@ -1,7 +1,9 @@
 'use client';
 
 import { useState, type FormEvent, type KeyboardEvent } from 'react';
+import { findMediaLink } from '../../src/instagram/publicPage';
 import { Answer } from './Answer';
+import { SaveShared } from './SaveShared';
 
 type Result = {
   answer: string;
@@ -24,10 +26,19 @@ export function Search() {
   const [loading, setLoading] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
   const [error, setError] = useState<string | null>(null);
+  const [shared, setShared] = useState<string | null>(null);
 
   async function run(q: string) {
     const text = q.trim();
     if (!text || loading) return;
+    // Un lien collé s'ajoute à la mémoire : ce n'est pas une recherche.
+    const link = findMediaLink(text);
+    setShared(link?.url ?? null);
+    if (link) {
+      setError(null);
+      setResult(null);
+      return;
+    }
     setLoading(true);
     setError(null);
     setResult(null);
@@ -90,7 +101,9 @@ export function Search() {
         </button>
       </form>
 
-      {!result && !loading && !error && (
+      {shared && <SaveShared key={shared} text={shared} auto />}
+
+      {!result && !loading && !error && !shared && (
         <>
           <div className="chips">
             {EXAMPLES.map((ex) => (
@@ -101,7 +114,8 @@ export function Search() {
           </div>
           <p className="hint">
             Déjà Vu capte ce que tu regardes à partir de maintenant. Plus tu l&apos;utilises, plus ta
-            mémoire s&apos;étoffe.
+            mémoire s&apos;étoffe. Un reel manque ? Colle son lien ici, ou partage-le vers Déjà Vu
+            depuis Instagram.
           </p>
         </>
       )}
